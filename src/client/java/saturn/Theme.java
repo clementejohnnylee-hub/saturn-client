@@ -11,8 +11,23 @@ final class Theme {
 	static final int PANEL = 0xE0141228;
 	static final int CARD = 0xFF211E3D;
 	static final int CARD_HOVER = 0xFF2E2954;
-	static final int ON = 0xFFC99A45;
 	static final int OFF = 0xFF443D6B;
+
+	enum Accent {
+		GOLD("Saturn gold", 0xFFC99A45),
+		PURPLE("Ring purple", 0xFF8B6FD6),
+		TEAL("Titan teal", 0xFF3F9E98);
+
+		final String label;
+		final int color;
+
+		Accent(String label, int color) {
+			this.label = label;
+			this.color = color;
+		}
+	}
+
+	static Accent accent = Accent.GOLD;
 
 	static void background(GuiGraphics g, int width, int height) {
 		g.fillGradient(0, 0, width, height, 0xFF070716, 0xFF241A46);

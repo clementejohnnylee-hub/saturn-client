@@ -23,6 +23,7 @@ public class SaturnClient implements ClientModInitializer {
 	private static KeyMapping menuKey;
 	private static KeyMapping zoomKey;
 	private static MobEffectInstance fullbright;
+	static String lastDeath;
 
 	@Override
 	public void onInitializeClient() {
@@ -55,11 +56,14 @@ public class SaturnClient implements ClientModInitializer {
 	}
 
 	private static void tick(Minecraft mc) {
-		if (mc.screen != null && mc.screen.getClass() == TitleScreen.class) mc.setScreen(new TitleMenuScreen());
+		if (Config.customTitle && mc.screen != null && mc.screen.getClass() == TitleScreen.class) mc.setScreen(new TitleMenuScreen());
 		while (menuKey.consumeClick()) {
 			if (mc.screen == null) mc.setScreen(new MenuScreen(null));
 		}
 		if (mc.player == null) return;
+		if (mc.player.isDeadOrDying()) {
+			lastDeath = mc.player.getBlockX() + " " + mc.player.getBlockY() + " " + mc.player.getBlockZ();
+		}
 		// Client-side night vision; never replaces a real night vision effect.
 		MobEffectInstance current = mc.player.getEffect(MobEffects.NIGHT_VISION);
 		if (Feature.FULLBRIGHT.enabled) {

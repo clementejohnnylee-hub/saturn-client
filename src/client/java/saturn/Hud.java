@@ -8,6 +8,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 
 final class Hud {
@@ -16,6 +18,9 @@ final class Hud {
 	private static final int PURPLE = 0xFFB79CFF;
 	private static final Clicks LEFT = new Clicks();
 	private static final Clicks RIGHT = new Clicks();
+
+	private static final long START = System.currentTimeMillis();
+	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("h:mm a");
 
 	/** Counts presses seen in the last second. */
 	private static final class Clicks {
@@ -37,37 +42,36 @@ final class Hud {
 		int left = LEFT.update(mc.options.keyAttack.isDown());
 		int right = RIGHT.update(mc.options.keyUse.isDown());
 
-		int y = 4;
-		if (Feature.INFO.enabled) {
-			PlayerInfo info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID());
-			int ping = info == null ? 0 : info.getLatency();
-			y = line(g, "FPS: " + mc.getFps() + "  Ping: " + ping + " ms", y);
-			y = line(g, "XYZ: " + mc.player.getBlockX() + " " + mc.player.getBlockY() + " " + mc.player.getBlockZ(), y);
-		}
+		int sw = g.guiWidth();
+		int sh = g.guiHeight();
+		info(g, mc, Widget.INFO.left(sw), Widget.INFO.top(sh));
+
 		if (Feature.KEYSTROKES.enabled) {
-			int top = y + 4;
-			key(g, mc.options.keyUp, "W", 26, top, 20);
-			key(g, mc.options.keyLeft, "A", 4, top + 22, 20);
-			key(g, mc.options.keyDown, "S", 26, top + 22, 20);
-			key(g, mc.options.keyRight, "D", 48, top + 22, 20);
-			key(g, mc.options.keyAttack, left + " CPS", 4, top + 44, 31);
-			key(g, mc.options.keyUse, right + " CPS", 37, top + 44, 31);
-			key(g, mc.options.keyJump, "SPACE", 4, top + 66, 64);
-			y = top + 90;
+			int x = Widget.KEYS.left(sw);
+			int top = Widget.KEYS.top(sh);
+			key(g, mc.options.keyUp, "W", x + 22, top, 20);
+			key(g, mc.options.keyLeft, "A", x, top + 22, 20);
+			key(g, mc.options.keyDown, "S", x + 22, top + 22, 20);
+			key(g, mc.options.keyRight, "D", x + 44, top + 22, 20);
+			key(g, mc.options.keyAttack, left + " CPS", x, top + 44, 31);
+			key(g, mc.options.keyUse, right + " CPS", x + 33, top + 44, 31);
+			key(g, mc.options.keyJump, "SPACE", x, top + 66, 64);
 		}
 		if (Feature.POTIONS.enabled) {
+			int x = Widget.POTIONS.left(sw);
+			int y = Widget.POTIONS.top(sh);
 			for (MobEffectInstance effect : mc.player.getActiveEffects()) {
 				if (SaturnClient.isFullbrightEffect(effect)) continue;
 				String name = effect.getEffect().value().getDisplayName().getString();
 				String time = effect.isInfiniteDuration() ? "--"
 						: String.format("%d:%02d", effect.getDuration() / 1200, effect.getDuration() / 20 % 60);
-				y = line(g, name + " " + (effect.getAmplifier() + 1) + "  " + time, y);
+				y = line(g, name + " " + (effect.getAmplifier() + 1) + "  " + time, x, y);
 			}
 		}
 		if (Feature.ARMOR.enabled) {
 			EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
-			int x = g.guiWidth() - 20;
-			int itemY = g.guiHeight() / 2 - 45;
+			int x = Widget.ARMOR.left(sw) + 28;
+			int itemY = Widget.ARMOR.top(sh);
 			for (EquipmentSlot slot : slots) {
 				ItemStack stack = mc.player.getItemBySlot(slot);
 				if (!stack.isEmpty()) {
@@ -81,6 +85,34 @@ final class Hud {
 				itemY += 18;
 			}
 		}
+	}
+
+	private static void info(GuiGraphics g, Minecraft mc, int x, int y) {
+		if (Feature.INFO.enabled) {
+			PlayerInfo info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID());
+			y = line(g, "FPS: " + mc.getFps() + "  Ping: " + (info == null ? 0 : info.getLatency()) + " ms", x, y);
+		}
+		if (Feature.COORDS.enabled) {
+			y = line(g, "XYZ: " + mc.player.getBlockX() + " " + mc.player.getBlockY() + " " + mc.player.getBlockZ(), x, y);
+		}
+		if (Feature.MEMORY.enabled) {
+			Runtime r = Runtime.getRuntime();
+			y = line(g, "Memory: " + (r.totalMemory() - r.freeMemory()) / 1048576 + " / " + r.maxMemory() / 1048576 + " MB", x, y);
+		}
+		if (Feature.CLOCK.enabled) y = line(g, "Time: " + LocalTime.now().format(CLOCK), x, y);
+		if (Feature.SESSION.enabled) {
+			long seconds = (System.currentTimeMillis() - START) / 1000;
+			y = line(g, String.format("Session: %d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60), x, y);
+		}
+		if (Feature.SERVER.enabled) {
+			y = line(g, mc.getCurrentServer() == null ? "Singleplayer" : mc.getCurrentServer().ip, x, y);
+		}
+		if (Feature.DAY.enabled) y = line(g, "Day " + mc.level.getDayTime() / 24000, x, y);
+		if (Feature.SPEED.enabled) {
+			double speed = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo) * 20;
+			y = line(g, String.format("Speed: %.1f b/s", speed), x, y);
+		}
+		if (Feature.DEATH.enabled && SaturnClient.lastDeath != null) line(g, "Died at " + SaturnClient.lastDeath, x, y);
 	}
 
 	/** A gap crosshair with a gold centre dot and two purple ring tips, all outlined. */
@@ -102,16 +134,18 @@ final class Hud {
 		}
 	}
 
-	private static int line(GuiGraphics g, String text, int y) {
+	private static int line(GuiGraphics g, String text, int x, int y) {
 		var font = Minecraft.getInstance().font;
-		g.fill(2, y - 1, 8 + font.width(text), y + 9, 0x90141228);
-		g.fill(2, y - 1, 3, y + 9, GOLD);
-		g.drawString(font, text, 5, y, WHITE, true);
+		if (Config.hudBackground) {
+			g.fill(x, y, x + 6 + font.width(text), y + 10, 0x90141228);
+			g.fill(x, y, x + 1, y + 10, Theme.accent.color);
+		}
+		g.drawString(font, text, x + 3, y + 1, WHITE, true);
 		return y + 10;
 	}
 
 	private static void key(GuiGraphics g, KeyMapping key, String label, int x, int y, int width) {
-		g.fill(x, y, x + width, y + 20, key.isDown() ? 0xC0E8C476 : 0xA0141228);
+		g.fill(x, y, x + width, y + 20, key.isDown() ? (Theme.accent.color & 0x00FFFFFF) | 0xC0000000 : 0xA0141228);
 		g.drawCenteredString(Minecraft.getInstance().font, label, x + width / 2, y + 6, WHITE);
 	}
 }

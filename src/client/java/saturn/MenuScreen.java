@@ -3,11 +3,27 @@ package saturn;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 
-/** Card grid: tap a card to turn a feature on or off. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** A side rail picks the section; the rest of the panel shows it. */
 final class MenuScreen extends Screen {
+	private static final int RAIL = 66;
+
+	private record Box(int x, int y, int w, int h, Runnable action) {
+		boolean has(double mx, double my) {
+			return mx >= x && mx < x + w && my >= y && my < y + h;
+		}
+	}
+
 	private final Screen parent;
+	private final List<Box> boxes = new ArrayList<>();
+	private String section = "Mods";
+	private Feature.Category category;
+	private int page;
 
 	MenuScreen(Screen parent) {
 		super(Component.literal("Saturn Client"));
@@ -15,35 +31,11 @@ final class MenuScreen extends Screen {
 	}
 
 	private int panelWidth() {
-		return Math.min(width - 8, 390);
+		return Math.min(width - 8, 400);
 	}
 
 	private int panelHeight() {
-		return Math.min(height - 8, 210);
-	}
-
-	private int left() {
-		return (width - panelWidth()) / 2;
-	}
-
-	private int top() {
-		return (height - panelHeight()) / 2;
-	}
-
-	/** x, y, width, height of card i. */
-	private int[] card(int i) {
-		int rows = (Feature.values().length + 2) / 3;
-		int w = (panelWidth() - 24) / 3;
-		int h = (panelHeight() - 58) / rows;
-		return new int[] {left() + 8 + (i % 3) * (w + 4), top() + 28 + (i / 3) * h, w, h - 4};
-	}
-
-	private static boolean inside(double x, double y, int[] box) {
-		return x >= box[0] && x < box[0] + box[2] && y >= box[1] && y < box[1] + box[3];
-	}
-
-	private int[] done() {
-		return new int[] {width / 2 - 50, top() + panelHeight() - 24, 100, 18};
+		return Math.min(height - 8, 220);
 	}
 
 	@Override
@@ -55,45 +47,142 @@ final class MenuScreen extends Screen {
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		super.render(g, mouseX, mouseY, partialTick);
-		g.fill(left(), top(), left() + panelWidth(), top() + panelHeight(), Theme.PANEL);
-		g.fill(left(), top(), left() + panelWidth(), top() + 2, Theme.GOLD);
-		Theme.saturn(g, left() + 24, top() + 14, 6);
-		g.drawCenteredString(font, "SATURN CLIENT", width / 2, top() + 10, Theme.GOLD);
+		boxes.clear();
+		int left = (width - panelWidth()) / 2;
+		int top = (height - panelHeight()) / 2;
+		g.fill(left, top, left + panelWidth(), top + panelHeight(), Theme.PANEL);
+		g.fill(left + RAIL, top, left + RAIL + 1, top + panelHeight(), Theme.accent.color);
+		Theme.saturn(g, left + RAIL / 2, top + 20, 9);
 
-		Feature[] features = Feature.values();
-		for (int i = 0; i < features.length; i++) {
-			int[] c = card(i);
-			Feature f = features[i];
-			g.fill(c[0], c[1], c[0] + c[2], c[1] + c[3], inside(mouseX, mouseY, c) ? Theme.CARD_HOVER : Theme.CARD);
-			g.fill(c[0], c[1] + c[3] - 12, c[0] + c[2], c[1] + c[3], f.enabled ? Theme.ON : Theme.OFF);
-			g.drawCenteredString(font, font.plainSubstrByWidth(f.label, c[2] - 4), c[0] + c[2] / 2,
-					c[1] + Math.max(1, (c[3] - 20) / 2), Theme.WHITE);
-			g.drawCenteredString(font, f.enabled ? "ENABLED" : "DISABLED", c[0] + c[2] / 2, c[1] + c[3] - 10, Theme.WHITE);
+		String[] sections = {"Mods", "Capes", "Settings"};
+		for (int i = 0; i < sections.length; i++) {
+			String name = sections[i];
+			button(g, name, left + 5, top + 42 + i * 22, RAIL - 10, 18, name.equals(section), mouseX, mouseY, () -> section = name);
 		}
+		button(g, "Edit HUD", left + 5, top + panelHeight() - 44, RAIL - 10, 18, false, mouseX, mouseY, () -> {
+			if (minecraft.level != null) minecraft.setScreen(new HudEditorScreen(this));
+		});
+		button(g, "Done", left + 5, top + panelHeight() - 22, RAIL - 10, 18, false, mouseX, mouseY, this::onClose);
 
-		int[] d = done();
-		g.fill(d[0], d[1], d[0] + d[2], d[1] + d[3], inside(mouseX, mouseY, d) ? Theme.CARD_HOVER : Theme.OFF);
-		g.drawCenteredString(font, "Done", width / 2, d[1] + 5, Theme.WHITE);
+		int x = left + RAIL + 7;
+		int w = panelWidth() - RAIL - 13;
+		int bottom = top + panelHeight() - 6;
+		switch (section) {
+			case "Mods" -> mods(g, x, top + 6, w, bottom, mouseX, mouseY);
+			case "Capes" -> capes(g, x, top + 6, w, mouseX, mouseY);
+			default -> settings(g, x, top + 6, w, mouseX, mouseY);
+		}
+	}
+
+	private void mods(GuiGraphics g, int x, int y, int w, int bottom, int mouseX, int mouseY) {
+		Feature.Category[] categories = {null, Feature.Category.HUD, Feature.Category.PVP, Feature.Category.VISUAL};
+		String[] names = {"All", "HUD", "PvP", "Visual"};
+		for (int i = 0; i < 4; i++) {
+			Feature.Category c = categories[i];
+			button(g, names[i], x + i * (w / 4), y, w / 4 - 3, 16, c == category, mouseX, mouseY, () -> {
+				category = c;
+				page = 0;
+			});
+		}
+		List<Feature> shown = new ArrayList<>();
+		for (Feature f : Feature.values()) if (category == null || f.category == category) shown.add(f);
+		int pages = Math.max(1, (shown.size() + 8) / 9);
+		page = Math.floorMod(page, pages);
+		int cardWidth = (w - 8) / 3;
+		int cardHeight = (bottom - y - 40) / 3;
+		for (int i = page * 9; i < Math.min(shown.size(), page * 9 + 9); i++) {
+			Feature f = shown.get(i);
+			int n = i - page * 9;
+			int cx = x + (n % 3) * (cardWidth + 4);
+			int cy = y + 20 + (n / 3) * cardHeight;
+			int ch = cardHeight - 4;
+			card(g, cx, cy, cardWidth, ch, font.plainSubstrByWidth(f.label, cardWidth - 4),
+					f.enabled ? "ON" : "OFF", f.enabled, mouseX, mouseY, () -> {
+						f.enabled = !f.enabled;
+						SaturnClient.apply(f);
+						Config.save();
+					});
+		}
+		if (pages > 1) {
+			button(g, "<", x, bottom - 16, 30, 16, false, mouseX, mouseY, () -> page--);
+			button(g, ">", x + w - 30, bottom - 16, 30, 16, false, mouseX, mouseY, () -> page++);
+			g.drawCenteredString(font, (page + 1) + " / " + pages, x + w / 2, bottom - 12, Theme.MUTED);
+		}
+	}
+
+	private void capes(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY) {
+		g.drawString(font, "Saturn capes (only you see them)", x, y + 4, Theme.MUTED, false);
+		Cape[] capes = Cape.values();
+		int cardWidth = (w - 8) / 3;
+		for (int i = 0; i < capes.length; i++) {
+			Cape cape = capes[i];
+			int cx = x + (i % 3) * (cardWidth + 4);
+			int cy = y + 18 + (i / 3) * 84;
+			boolean on = cape == Cape.selected;
+			card(g, cx, cy, cardWidth, 80, "", on ? "WEARING" : cape.label, on, mouseX, mouseY, () -> {
+				Cape.selected = cape;
+				Config.save();
+			});
+			if (cape == Cape.NONE) {
+				g.drawCenteredString(font, "None", cx + cardWidth / 2, cy + 28, Theme.MUTED);
+			} else {
+				g.blit(RenderPipelines.GUI_TEXTURED, cape.texture(), cx + cardWidth / 2 - 20, cy + 1,
+						1.0F, 1.0F, 40, 64, 10, 16, 64, 32);
+			}
+		}
+	}
+
+	private void settings(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY) {
+		button(g, "Theme: " + Theme.accent.label, x, y, w, 20, false, mouseX, mouseY, () -> {
+			Theme.accent = Theme.Accent.values()[(Theme.accent.ordinal() + 1) % Theme.Accent.values().length];
+			Config.save();
+		});
+		button(g, "Saturn main menu: " + (Config.customTitle ? "ON" : "OFF"), x, y + 24, w, 20, false, mouseX, mouseY, () -> {
+			Config.customTitle = !Config.customTitle;
+			Config.save();
+		});
+		button(g, "HUD backgrounds: " + (Config.hudBackground ? "ON" : "OFF"), x, y + 48, w, 20, false, mouseX, mouseY, () -> {
+			Config.hudBackground = !Config.hudBackground;
+			Config.save();
+		});
+	}
+
+	private void card(GuiGraphics g, int x, int y, int w, int h, String title, String status, boolean on,
+			int mouseX, int mouseY, Runnable action) {
+		Box box = new Box(x, y, w, h, action);
+		boxes.add(box);
+		g.fill(x, y, x + w, y + h, box.has(mouseX, mouseY) ? Theme.CARD_HOVER : Theme.CARD);
+		g.fill(x, y + h - 12, x + w, y + h, on ? Theme.accent.color : Theme.OFF);
+		g.drawCenteredString(font, title, x + w / 2, y + Math.max(1, (h - 20) / 2), Theme.WHITE);
+		g.drawCenteredString(font, status, x + w / 2, y + h - 10, Theme.WHITE);
+	}
+
+	private void button(GuiGraphics g, String label, int x, int y, int w, int h, boolean selected,
+			int mouseX, int mouseY, Runnable action) {
+		Box box = new Box(x, y, w, h, action);
+		boxes.add(box);
+		g.fill(x, y, x + w, y + h, box.has(mouseX, mouseY) ? Theme.CARD_HOVER : selected ? Theme.OFF : Theme.CARD);
+		if (selected) g.fill(x, y + h - 2, x + w, y + h, Theme.accent.color);
+		g.drawCenteredString(font, label, x + w / 2, y + (h - 8) / 2, Theme.WHITE);
 	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (event.button() == 0) {
-			Feature[] features = Feature.values();
-			for (int i = 0; i < features.length; i++) {
-				if (inside(event.x(), event.y(), card(i))) {
-					features[i].enabled = !features[i].enabled;
-					SaturnClient.apply(features[i]);
-					Config.save();
+			for (Box box : boxes) {
+				if (box.has(event.x(), event.y())) {
+					box.action().run();
 					return true;
 				}
 			}
-			if (inside(event.x(), event.y(), done())) {
-				onClose();
-				return true;
-			}
 		}
 		return super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		page -= (int) Math.signum(scrollY);
+		return true;
 	}
 
 	@Override
