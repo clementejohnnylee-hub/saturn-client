@@ -13,6 +13,7 @@ import java.util.ArrayDeque;
 final class Hud {
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int GOLD = 0xFFE8C476;
+	private static final int PURPLE = 0xFFB79CFF;
 	private static final Clicks LEFT = new Clicks();
 	private static final Clicks RIGHT = new Clicks();
 
@@ -82,14 +83,22 @@ final class Hud {
 		}
 	}
 
-	/** A dot with a tilted ring, like Saturn. */
+	/** A gap crosshair with a gold centre dot and two purple ring tips, all outlined. */
 	static void crosshair(GuiGraphics g) {
 		int x = g.guiWidth() / 2;
 		int y = g.guiHeight() / 2;
-		g.fill(x - 1, y - 1, x + 1, y + 1, WHITE);
-		for (int i = -5; i <= 4; i++) {
-			int dy = Math.floorDiv(-i, 3);
-			if (i < -2 || i > 1) g.fill(x + i, y + dy, x + i + 1, y + dy + 1, GOLD);
+		// left, top, width, height, colour
+		int[][] parts = {
+				{0, -5, 1, 3, WHITE}, {0, 3, 1, 3, WHITE}, {-5, 0, 3, 1, WHITE}, {3, 0, 3, 1, WHITE},
+				{0, 0, 1, 1, GOLD},
+				{3, -3, 1, 1, PURPLE}, {4, -4, 1, 1, PURPLE}, {-3, 3, 1, 1, PURPLE}, {-4, 4, 1, 1, PURPLE}
+		};
+		// Outlines go first so that they never cover another part.
+		for (int[] p : parts) {
+			g.fill(x + p[0] - 1, y + p[1] - 1, x + p[0] + p[2] + 1, y + p[1] + p[3] + 1, 0xA0000000);
+		}
+		for (int[] p : parts) {
+			g.fill(x + p[0], y + p[1], x + p[0] + p[2], y + p[1] + p[3], p[4]);
 		}
 	}
 
