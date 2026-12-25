@@ -1,0 +1,75 @@
+package saturn;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import org.lwjgl.glfw.GLFW;
+
+public class SaturnClient implements ClientModInitializer {
+	private static KeyMapping menuKey;
+	private static KeyMapping zoomKey;
+	private static MobEffectInstance fullbright;
+
+	@Override
+	public void onInitializeClient() {
+		Config.load();
+
+		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("saturn", "main"));
+		menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+				"key.saturn.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
+		zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+				"key.saturn.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
+
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("saturn", "hud"), (graphics, delta) -> Hud.render(graphics));
+		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (graphics, delta) -> {
+			if (Feature.CROSSHAIR.enabled && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+				Hud.crosshair(graphics);
+			} else {
+				vanilla.render(graphics, delta);
+			}
+		});
+
+		ClientTickEvents.END_CLIENT_TICK.register(SaturnClient::tick);
+	}
+
+	private static void tick(Minecraft mc) {
+		while (menuKey.consumeClick()) {
+			if (mc.screen == null) mc.setScreen(new MenuScreen());
+		}
+		if (mc.player == null) return;
+		// Client-side night vision; never replaces a real night vision effect.
+		MobEffectInstance current = mc.player.getEffect(MobEffects.NIGHT_VISION);
+		if (Feature.FULLBRIGHT.enabled) {
+			if (current == null) {
+				fullbright = new MobEffectInstance(MobEffects.NIGHT_VISION, MobEffectInstance.INFINITE_DURATION, 0, false, false, false);
+				mc.player.addEffect(fullbright);
+			}
+		} else if (current != null && current == fullbright) {
+			mc.player.removeEffect(MobEffects.NIGHT_VISION);
+			fullbright = null;
+		}
+	}
+
+	/** Applies features that map onto a vanilla setting. */
+	static void apply(Feature feature) {
+		Minecraft mc = Minecraft.getInstance();
+		if (feature == Feature.TOGGLE_SPRINT) mc.options.toggleSprint().set(feature.enabled);
+		if (feature == Feature.TOGGLE_SNEAK) mc.options.toggleCrouch().set(feature.enabled);
+	}
+
+	static boolean isFullbrightEffect(MobEffectInstance effect) {
+		return effect == fullbright;
+	}
+
+	public static boolean isZooming() {
+		return Feature.ZOOM.enabled && zoomKey != null && zoomKey.isDown();
+	}
+}
