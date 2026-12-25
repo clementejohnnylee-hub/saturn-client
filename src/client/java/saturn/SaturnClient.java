@@ -6,8 +6,14 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -37,12 +43,21 @@ public class SaturnClient implements ClientModInitializer {
 			}
 		});
 
+		// A button in the pause menu, so touch players do not need a keyboard key.
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (screen instanceof PauseScreen) {
+				Screens.getButtons(screen).add(Button.builder(Component.literal("Saturn Mods"),
+						button -> client.setScreen(new MenuScreen(screen))).bounds(4, 4, 90, 20).build());
+			}
+		});
+
 		ClientTickEvents.END_CLIENT_TICK.register(SaturnClient::tick);
 	}
 
 	private static void tick(Minecraft mc) {
+		if (mc.screen != null && mc.screen.getClass() == TitleScreen.class) mc.setScreen(new TitleMenuScreen());
 		while (menuKey.consumeClick()) {
-			if (mc.screen == null) mc.setScreen(new MenuScreen());
+			if (mc.screen == null) mc.setScreen(new MenuScreen(null));
 		}
 		if (mc.player == null) return;
 		// Client-side night vision; never replaces a real night vision effect.

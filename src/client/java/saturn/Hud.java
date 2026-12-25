@@ -94,12 +94,15 @@ final class Hud {
 	}
 
 	private static int line(GuiGraphics g, String text, int y) {
-		g.drawString(Minecraft.getInstance().font, text, 4, y, WHITE, true);
+		var font = Minecraft.getInstance().font;
+		g.fill(2, y - 1, 8 + font.width(text), y + 9, 0x90141228);
+		g.fill(2, y - 1, 3, y + 9, GOLD);
+		g.drawString(font, text, 5, y, WHITE, true);
 		return y + 10;
 	}
 
 	private static void key(GuiGraphics g, KeyMapping key, String label, int x, int y, int width) {
-		g.fill(x, y, x + width, y + 20, key.isDown() ? 0xC0E8C476 : 0x80000000);
+		g.fill(x, y, x + width, y + 20, key.isDown() ? 0xC0E8C476 : 0xA0141228);
 		g.drawCenteredString(Minecraft.getInstance().font, label, x + width / 2, y + 6, WHITE);
 	}
 }
