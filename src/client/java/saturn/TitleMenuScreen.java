@@ -34,8 +34,10 @@ final class TitleMenuScreen extends Screen {
 			int x = width / 2 - 90;
 			int y = top() + i * 22;
 			boolean hover = mouseX >= x && mouseX < x + 180 && mouseY >= y && mouseY < y + 19;
-			g.fill(x, y, x + 180, y + 19, hover ? Theme.CARD_HOVER : Theme.CARD);
-			g.fill(x, y, x + 2, y + 19, hover ? Theme.GOLD : Theme.PURPLE);
+			float glow = Smooth.toward("title:" + i, hover ? 1 : 0);
+			int grow = Math.round(glow * 4);
+			Smooth.round(g, x - grow, y, 180 + grow * 2, 19, 7, Smooth.mix(Theme.CARD, Theme.CARD_HOVER, glow));
+			Smooth.round(g, x - grow + 5, y + 5, 3, 9, 1, Smooth.mix(Theme.PURPLE, Theme.GOLD, glow));
 			g.drawCenteredString(font, ITEMS[i], width / 2, y + 6, Theme.WHITE);
 		}
 		g.drawString(font, "1.21.11", 4, height - 11, Theme.MUTED, false);

@@ -88,7 +88,9 @@ public class SaturnClient implements ClientModInitializer {
 		return effect == fullbright;
 	}
 
-	public static boolean isZooming() {
-		return Feature.ZOOM.enabled && zoomKey != null && zoomKey.isDown();
+	/** 1 when not zooming, gliding up to 4 while the zoom key is held. */
+	public static float zoomFactor() {
+		boolean zooming = Feature.ZOOM.enabled && zoomKey != null && zoomKey.isDown();
+		return 1 + 3 * Smooth.toward("zoom", zooming ? 1 : 0);
 	}
 }

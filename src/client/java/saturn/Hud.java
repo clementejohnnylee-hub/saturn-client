@@ -137,15 +137,16 @@ final class Hud {
 	private static int line(GuiGraphics g, String text, int x, int y) {
 		var font = Minecraft.getInstance().font;
 		if (Config.hudBackground) {
-			g.fill(x, y, x + 6 + font.width(text), y + 10, 0x90141228);
-			g.fill(x, y, x + 1, y + 10, Theme.accent.color);
+			Smooth.round(g, x, y, 6 + font.width(text), 10, 3, 0x90141228);
+			g.fill(x, y + 2, x + 1, y + 8, Theme.accent.color);
 		}
 		g.drawString(font, text, x + 3, y + 1, WHITE, true);
 		return y + 10;
 	}
 
 	private static void key(GuiGraphics g, KeyMapping key, String label, int x, int y, int width) {
-		g.fill(x, y, x + width, y + 20, key.isDown() ? (Theme.accent.color & 0x00FFFFFF) | 0xC0000000 : 0xA0141228);
+		float press = Smooth.toward("key:" + key.getName(), key.isDown() ? 1 : 0);
+		Smooth.round(g, x, y, width, 20, 4, Smooth.mix(0xA0141228, Theme.accent.color & 0x00FFFFFF | 0xC0000000, press));
 		g.drawCenteredString(Minecraft.getInstance().font, label, x + width / 2, y + 6, WHITE);
 	}
 }

@@ -24,6 +24,7 @@ final class MenuScreen extends Screen {
 	private String section = "Mods";
 	private Feature.Category category;
 	private int page;
+	private final long opened = System.currentTimeMillis();
 
 	MenuScreen(Screen parent) {
 		super(Component.literal("Saturn Client"));
@@ -49,9 +50,10 @@ final class MenuScreen extends Screen {
 		super.render(g, mouseX, mouseY, partialTick);
 		boxes.clear();
 		int left = (width - panelWidth()) / 2;
-		int top = (height - panelHeight()) / 2;
-		g.fill(left, top, left + panelWidth(), top + panelHeight(), Theme.PANEL);
-		g.fill(left + RAIL, top, left + RAIL + 1, top + panelHeight(), Theme.accent.color);
+		float open = Math.min(1F, (System.currentTimeMillis() - opened) / 220F);
+		int top = (height - panelHeight()) / 2 + Math.round((1 - open) * (1 - open) * 14);
+		Smooth.round(g, left, top, panelWidth(), panelHeight(), 8, Theme.PANEL);
+		g.fill(left + RAIL, top + 6, left + RAIL + 1, top + panelHeight() - 6, Theme.accent.color);
 		Theme.saturn(g, left + RAIL / 2, top + 20, 9);
 
 		String[] sections = {"Mods", "Capes", "Settings"};
@@ -151,18 +153,26 @@ final class MenuScreen extends Screen {
 			int mouseX, int mouseY, Runnable action) {
 		Box box = new Box(x, y, w, h, action);
 		boxes.add(box);
-		g.fill(x, y, x + w, y + h, box.has(mouseX, mouseY) ? Theme.CARD_HOVER : Theme.CARD);
-		g.fill(x, y + h - 12, x + w, y + h, on ? Theme.accent.color : Theme.OFF);
-		g.drawCenteredString(font, title, x + w / 2, y + Math.max(1, (h - 20) / 2), Theme.WHITE);
-		g.drawCenteredString(font, status, x + w / 2, y + h - 10, Theme.WHITE);
+		String key = section + ":" + (title.isEmpty() ? status + x + "," + y : title);
+		float hover = Smooth.toward(key + ":hover", box.has(mouseX, mouseY) ? 1 : 0);
+		float active = Smooth.toward(key + ":on", on ? 1 : 0);
+		Smooth.round(g, x, y, w, h, 5, Smooth.mix(Theme.CARD, Theme.CARD_HOVER, hover));
+		Smooth.round(g, x + 3, y + h - 13, w - 6, 11, 5, Smooth.mix(Theme.OFF, Theme.accent.color, active));
+		g.drawCenteredString(font, title, x + w / 2, y + Math.max(1, (h - 21) / 2), Theme.WHITE);
+		g.drawCenteredString(font, status, x + w / 2, y + h - 11, Theme.WHITE);
 	}
 
 	private void button(GuiGraphics g, String label, int x, int y, int w, int h, boolean selected,
 			int mouseX, int mouseY, Runnable action) {
 		Box box = new Box(x, y, w, h, action);
 		boxes.add(box);
-		g.fill(x, y, x + w, y + h, box.has(mouseX, mouseY) ? Theme.CARD_HOVER : selected ? Theme.OFF : Theme.CARD);
-		if (selected) g.fill(x, y + h - 2, x + w, y + h, Theme.accent.color);
+		String key = "button:" + x + "," + y + "," + w;
+		float hover = Smooth.toward(key + ":hover", box.has(mouseX, mouseY) ? 1 : 0);
+		float active = Smooth.toward(key + ":on", selected ? 1 : 0);
+		int base = Smooth.mix(Theme.CARD, Theme.OFF, active);
+		Smooth.round(g, x, y, w, h, 5, Smooth.mix(base, Theme.CARD_HOVER, hover));
+		int line = Math.round((w - 12) * active);
+		if (line > 0) g.fill(x + (w - line) / 2, y + h - 2, x + (w + line) / 2, y + h - 1, Theme.accent.color);
 		g.drawCenteredString(font, label, x + w / 2, y + (h - 8) / 2, Theme.WHITE);
 	}
 
