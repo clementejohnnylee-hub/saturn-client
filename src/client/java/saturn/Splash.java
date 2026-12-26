@@ -11,7 +11,7 @@ public final class Splash {
 			{7, 2, 2, 2, 2}, // T
 			{5, 5, 5, 5, 7}, // U
 			{6, 5, 6, 5, 5}, // R
-			{5, 7, 7, 7, 5}, // N
+			{6, 5, 5, 5, 5}, // N
 	};
 
 	public static void draw(GuiGraphics g, float progress, float alpha) {
