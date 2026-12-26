@@ -28,6 +28,7 @@ public class SaturnClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		Config.load();
+		Combat.register();
 
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("saturn", "main"));
 		menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
@@ -61,6 +62,7 @@ public class SaturnClient implements ClientModInitializer {
 			if (mc.screen == null) mc.setScreen(new MenuScreen(null));
 		}
 		if (mc.player == null) return;
+		Combat.tick(mc);
 		if (mc.player.isDeadOrDying()) {
 			lastDeath = mc.player.getBlockX() + " " + mc.player.getBlockY() + " " + mc.player.getBlockZ();
 		}

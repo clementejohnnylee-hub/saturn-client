@@ -1,19 +1,18 @@
 package saturn;
 
-import net.minecraft.client.CloudStatus;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ParticleStatus;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** A side rail picks the section; the rest of the panel shows it. */
+/** A side rail picks the section; the list beside it scrolls by dragging or the wheel. */
 final class MenuScreen extends Screen {
-	private static final int RAIL = 66;
+	private static final int RAIL = 78;
+	private static final String[] SECTIONS = {"HUD", "PvP", "Visual", "Boost", "Capes", "Style"};
 
 	private record Box(int x, int y, int w, int h, Runnable action) {
 		boolean has(double mx, double my) {
@@ -23,192 +22,226 @@ final class MenuScreen extends Screen {
 
 	private final Screen parent;
 	private final List<Box> boxes = new ArrayList<>();
-	private String section = "Mods";
-	private Feature.Category category;
-	private int page;
-	private boolean boosted;
 	private final long opened = System.currentTimeMillis();
+	private static String section = "HUD";
+	private Performance applied;
+	private int scroll;
+	private int maxScroll;
+	private double dragged;
+	private Box pressed;
+	private int clipTop;
+	private int clipBottom;
 
 	MenuScreen(Screen parent) {
 		super(Component.literal("Saturn Client"));
 		this.parent = parent;
 	}
 
-	private int panelWidth() {
-		return Math.min(width - 8, 400);
-	}
-
-	private int panelHeight() {
-		return Math.min(height - 8, 220);
-	}
-
 	@Override
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		if (minecraft.level == null) Theme.background(g, width, height);
-		else g.fill(0, 0, width, height, 0x90070716);
+		else g.fillGradient(0, 0, width, height, 0x80070716, 0xC01D1240);
 	}
 
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		super.render(g, mouseX, mouseY, partialTick);
 		boxes.clear();
-		int left = (width - panelWidth()) / 2;
-		float open = Math.min(1F, (System.currentTimeMillis() - opened) / 220F);
-		int top = (height - panelHeight()) / 2 + Math.round((1 - open) * (1 - open) * 14);
-		Smooth.round(g, left, top, panelWidth(), panelHeight(), 8, Theme.PANEL);
-		g.fill(left + RAIL, top + 6, left + RAIL + 1, top + panelHeight() - 6, Theme.accent.color);
-		Theme.saturn(g, left + RAIL / 2, top + 20, 9);
+		clipTop = 0;
+		clipBottom = height;
+		int pw = Math.min(width - 8, 430);
+		int ph = Math.min(height - 8, 250);
+		int left = (width - pw) / 2;
+		float open = Math.min(1F, (System.currentTimeMillis() - opened) / 260F);
+		int top = (height - ph) / 2 + Math.round((1 - open) * (1 - open) * (1 - open) * 30);
 
-		String[] sections = {"Mods", "Capes", "Settings"};
-		for (int i = 0; i < sections.length; i++) {
-			String name = sections[i];
-			button(g, name, left + 5, top + 42 + i * 22, RAIL - 10, 18, name.equals(section), mouseX, mouseY, () -> section = name);
-		}
-		button(g, "Edit HUD", left + 5, top + panelHeight() - 44, RAIL - 10, 18, false, mouseX, mouseY, () -> {
-			if (minecraft.level != null) minecraft.setScreen(new HudEditorScreen(this));
-		});
-		button(g, "Done", left + 5, top + panelHeight() - 22, RAIL - 10, 18, false, mouseX, mouseY, this::onClose);
+		Smooth.round(g, left - 1, top - 1, pw + 2, ph + 2, 11, Theme.accent.color & 0x00FFFFFF | 0x70000000);
+		Smooth.round(g, left, top, pw, ph, 10, Theme.PANEL);
+		Smooth.round(g, left + 4, top + 4, RAIL - 6, ph - 8, 8, 0x60000000);
+		Theme.saturn(g, left + RAIL / 2 + 1, top + 19, 8);
+		g.drawCenteredString(font, "SATURN", left + RAIL / 2 + 1, top + 34, Theme.accent.color);
 
-		int x = left + RAIL + 7;
-		int w = panelWidth() - RAIL - 13;
-		int bottom = top + panelHeight() - 6;
-		switch (section) {
-			case "Mods" -> mods(g, x, top + 6, w, bottom, mouseX, mouseY);
-			case "Capes" -> capes(g, x, top + 6, w, mouseX, mouseY);
-			default -> settings(g, x, top + 6, w, mouseX, mouseY);
-		}
-	}
-
-	private void mods(GuiGraphics g, int x, int y, int w, int bottom, int mouseX, int mouseY) {
-		Feature.Category[] categories = {null, Feature.Category.HUD, Feature.Category.PVP, Feature.Category.VISUAL};
-		String[] names = {"All", "HUD", "PvP", "Visual"};
-		for (int i = 0; i < 4; i++) {
-			Feature.Category c = categories[i];
-			button(g, names[i], x + i * (w / 4), y, w / 4 - 3, 16, c == category, mouseX, mouseY, () -> {
-				category = c;
-				page = 0;
+		int step = Math.min(22, (ph - 72) / SECTIONS.length);
+		for (int i = 0; i < SECTIONS.length; i++) {
+			String name = SECTIONS[i];
+			button(g, name, left + 8, top + 46 + i * step, RAIL - 14, step - 3, name.equals(section), mouseX, mouseY, () -> {
+				section = name;
+				scroll = 0;
 			});
 		}
-		List<Feature> shown = new ArrayList<>();
-		for (Feature f : Feature.values()) if (category == null || f.category == category) shown.add(f);
-		int pages = Math.max(1, (shown.size() + 8) / 9);
-		page = Math.floorMod(page, pages);
-		int cardWidth = (w - 8) / 3;
-		int cardHeight = (bottom - y - 40) / 3;
-		for (int i = page * 9; i < Math.min(shown.size(), page * 9 + 9); i++) {
-			Feature f = shown.get(i);
-			int n = i - page * 9;
-			int cx = x + (n % 3) * (cardWidth + 4);
-			int cy = y + 20 + (n / 3) * cardHeight;
-			int ch = cardHeight - 4;
-			card(g, cx, cy, cardWidth, ch, font.plainSubstrByWidth(f.label, cardWidth - 4),
-					f.enabled ? "ON" : "OFF", f.enabled, mouseX, mouseY, () -> {
-						f.enabled = !f.enabled;
-						SaturnClient.apply(f);
-						Config.save();
-					});
-		}
-		if (pages > 1) {
-			button(g, "<", x, bottom - 16, 30, 16, false, mouseX, mouseY, () -> page--);
-			button(g, ">", x + w - 30, bottom - 16, 30, 16, false, mouseX, mouseY, () -> page++);
-			g.drawCenteredString(font, (page + 1) + " / " + pages, x + w / 2, bottom - 12, Theme.MUTED);
+		button(g, "Edit HUD", left + 8, top + ph - 22, RAIL - 14, 16, false, mouseX, mouseY, () -> {
+			if (minecraft.level != null) minecraft.setScreen(new HudEditorScreen(this));
+		});
+
+		int x = left + RAIL + 4;
+		int w = pw - RAIL - 10;
+		g.drawString(font, title(), x + 2, top + 9, Theme.WHITE, true);
+		button(g, "X", left + pw - 22, top + 5, 16, 16, false, mouseX, mouseY, this::onClose);
+
+		clipTop = top + 26;
+		clipBottom = top + ph - 6;
+		g.enableScissor(x, clipTop, x + w, clipBottom);
+		int y = clipTop - scroll;
+		int end = switch (section) {
+			case "Boost" -> boost(g, x, y, w, mouseX, mouseY);
+			case "Capes" -> capes(g, x, y, w, mouseX, mouseY);
+			case "Style" -> style(g, x, y, w, mouseX, mouseY);
+			default -> mods(g, x, y, w, mouseX, mouseY);
+		};
+		g.disableScissor();
+		maxScroll = Math.max(0, end + scroll - clipBottom);
+		scroll = Math.min(scroll, maxScroll);
+		if (maxScroll > 0) {
+			int track = clipBottom - clipTop;
+			int thumb = Math.max(14, track * track / (track + maxScroll));
+			int ty = clipTop + (track - thumb) * scroll / maxScroll;
+			g.fill(left + pw - 4, ty, left + pw - 2, ty + thumb, Theme.accent.color);
 		}
 	}
 
-	private void capes(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY) {
-		g.drawString(font, "Saturn capes (only you see them)", x, y + 4, Theme.MUTED, false);
+	private String title() {
+		return switch (section) {
+			case "Boost" -> "FPS Boost";
+			case "Capes" -> "Capes (only you see them)";
+			case "Style" -> "Style";
+			default -> section + " mods";
+		};
+	}
+
+	private int mods(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY) {
+		int columns = w >= 250 ? 2 : 1;
+		int cw = (w - 4 * (columns - 1)) / columns;
+		int n = 0;
+		for (Feature f : Feature.values()) {
+			if (!f.category.name().equalsIgnoreCase(section)) continue;
+			int cx = x + (n % columns) * (cw + 4);
+			int cy = y + (n / columns) * 34;
+			Box box = add(cx, cy, cw, 30, () -> {
+				f.enabled = !f.enabled;
+				SaturnClient.apply(f);
+				Config.save();
+			});
+			float hover = Smooth.toward("mod:" + f.name() + ":hover", box.has(mouseX, mouseY) ? 1 : 0);
+			float on = Smooth.toward("mod:" + f.name() + ":on", f.enabled ? 1 : 0);
+			Smooth.round(g, cx, cy, cw, 30, 7, Smooth.mix(Theme.CARD, Theme.CARD_HOVER, hover));
+			g.drawString(font, font.plainSubstrByWidth(f.label, cw - 36), cx + 7, cy + 5, Theme.WHITE, false);
+			g.drawString(font, font.plainSubstrByWidth(f.about, cw - 36), cx + 7, cy + 17, Theme.MUTED, false);
+			Smooth.round(g, cx + cw - 27, cy + 9, 22, 12, 6, Smooth.mix(Theme.OFF, Theme.accent.color, on));
+			Smooth.round(g, cx + cw - 25 + Math.round(10 * on), cy + 11, 8, 8, 4, Theme.WHITE);
+			n++;
+		}
+		return y + ((n + columns - 1) / columns) * 34;
+	}
+
+	private int boost(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY) {
+		g.drawString(font, "FPS now: " + minecraft.getFps(), x + 2, y, Theme.accent.color, false);
+		y += 13;
+		for (Performance p : Performance.values()) {
+			boolean on = p == applied;
+			Box box = add(x, y, w - 4, 30, () -> {
+				p.apply();
+				applied = p;
+			});
+			float hover = Smooth.toward("boost:" + p.name(), box.has(mouseX, mouseY) || on ? 1 : 0);
+			Smooth.round(g, x, y, w - 4, 30, 7, Smooth.mix(Theme.CARD, Theme.CARD_HOVER, hover));
+			Smooth.round(g, x + 4, y + 6, 3, 18, 1, on ? Theme.accent.color : Theme.OFF);
+			g.drawString(font, p.label + (on ? "  - applied" : ""), x + 12, y + 5, Theme.WHITE, false);
+			g.drawString(font, p.about, x + 12, y + 17, Theme.MUTED, false);
+			y += 34;
+		}
+		return y;
+	}
+
+	private int capes(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY) {
 		Cape[] capes = Cape.values();
-		int cardWidth = (w - 8) / 3;
+		int cw = (w - 12) / 3;
 		for (int i = 0; i < capes.length; i++) {
 			Cape cape = capes[i];
-			int cx = x + (i % 3) * (cardWidth + 4);
-			int cy = y + 18 + (i / 3) * 84;
+			int cx = x + (i % 3) * (cw + 4);
+			int cy = y + (i / 3) * 90;
 			boolean on = cape == Cape.selected;
-			card(g, cx, cy, cardWidth, 80, "", on ? "WEARING" : cape.label, on, mouseX, mouseY, () -> {
+			Box box = add(cx, cy, cw, 86, () -> {
 				Cape.selected = cape;
 				Config.save();
 			});
+			float glow = Smooth.toward("cape:" + i, on ? 1 : box.has(mouseX, mouseY) ? 0.5F : 0);
+			Smooth.round(g, cx, cy, cw, 86, 7, Smooth.mix(Theme.CARD, Theme.OFF, glow));
 			if (cape == Cape.NONE) {
-				g.drawCenteredString(font, "None", cx + cardWidth / 2, cy + 28, Theme.MUTED);
+				g.drawCenteredString(font, "-", cx + cw / 2, cy + 30, Theme.MUTED);
 			} else {
-				g.blit(RenderPipelines.GUI_TEXTURED, cape.texture(), cx + cardWidth / 2 - 20, cy + 1,
+				g.blit(RenderPipelines.GUI_TEXTURED, cape.texture(), cx + cw / 2 - 20, cy + 4,
 						1.0F, 1.0F, 40, 64, 10, 16, 64, 32);
 			}
+			g.drawCenteredString(font, on ? "Wearing" : cape.label, cx + cw / 2, cy + 73, on ? Theme.accent.color : Theme.WHITE);
 		}
+		return y + ((capes.length + 2) / 3) * 90;
 	}
 
-	private void settings(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY) {
-		button(g, "Theme: " + Theme.accent.label, x, y, w, 20, false, mouseX, mouseY, () -> {
+	private int style(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY) {
+		button(g, "Theme: " + Theme.accent.label, x, y, w - 4, 22, true, mouseX, mouseY, () -> {
 			Theme.accent = Theme.Accent.values()[(Theme.accent.ordinal() + 1) % Theme.Accent.values().length];
 			Config.save();
 		});
-		button(g, "Saturn main menu: " + (Config.customTitle ? "ON" : "OFF"), x, y + 24, w, 20, false, mouseX, mouseY, () -> {
+		button(g, "Saturn main menu: " + (Config.customTitle ? "ON" : "OFF"), x, y + 26, w - 4, 22, false, mouseX, mouseY, () -> {
 			Config.customTitle = !Config.customTitle;
 			Config.save();
 		});
-		button(g, "HUD backgrounds: " + (Config.hudBackground ? "ON" : "OFF"), x, y + 48, w, 20, false, mouseX, mouseY, () -> {
+		button(g, "HUD backgrounds: " + (Config.hudBackground ? "ON" : "OFF"), x, y + 52, w - 4, 22, false, mouseX, mouseY, () -> {
 			Config.hudBackground = !Config.hudBackground;
 			Config.save();
 		});
-		button(g, boosted ? "FPS Boost applied" : "Apply FPS Boost", x, y + 72, w, 20, boosted, mouseX, mouseY, this::boost);
+		return y + 76;
 	}
 
-	/** Lowers the heavier video settings. They can be raised again in Video Settings. */
-	private void boost() {
-		var o = minecraft.options;
-		o.renderDistance().set(6);
-		o.simulationDistance().set(5);
-		o.particles().set(ParticleStatus.MINIMAL);
-		o.cloudStatus().set(CloudStatus.OFF);
-		o.entityShadows().set(false);
-		o.enableVsync().set(false);
-		o.save();
-		boosted = true;
-	}
-
-	private void card(GuiGraphics g, int x, int y, int w, int h, String title, String status, boolean on,
-			int mouseX, int mouseY, Runnable action) {
+	/** Registers a clickable area; areas scrolled out of view cannot be pressed. */
+	private Box add(int x, int y, int w, int h, Runnable action) {
 		Box box = new Box(x, y, w, h, action);
-		boxes.add(box);
-		String key = section + ":" + (title.isEmpty() ? status + x + "," + y : title);
-		float hover = Smooth.toward(key + ":hover", box.has(mouseX, mouseY) ? 1 : 0);
-		float active = Smooth.toward(key + ":on", on ? 1 : 0);
-		Smooth.round(g, x, y, w, h, 5, Smooth.mix(Theme.CARD, Theme.CARD_HOVER, hover));
-		Smooth.round(g, x + 3, y + h - 13, w - 6, 11, 5, Smooth.mix(Theme.OFF, Theme.accent.color, active));
-		g.drawCenteredString(font, title, x + w / 2, y + Math.max(1, (h - 21) / 2), Theme.WHITE);
-		g.drawCenteredString(font, status, x + w / 2, y + h - 11, Theme.WHITE);
+		int visibleTop = Math.max(y, clipTop);
+		int visibleHeight = Math.min(y + h, clipBottom) - visibleTop;
+		if (visibleHeight > 0) boxes.add(new Box(x, visibleTop, w, visibleHeight, action));
+		return box;
 	}
 
 	private void button(GuiGraphics g, String label, int x, int y, int w, int h, boolean selected,
 			int mouseX, int mouseY, Runnable action) {
 		Box box = new Box(x, y, w, h, action);
+		if (y >= clipBottom) return;
 		boxes.add(box);
-		String key = "button:" + x + "," + y + "," + w;
+		String key = "button:" + x + "," + w + ":" + label;
 		float hover = Smooth.toward(key + ":hover", box.has(mouseX, mouseY) ? 1 : 0);
 		float active = Smooth.toward(key + ":on", selected ? 1 : 0);
-		int base = Smooth.mix(Theme.CARD, Theme.OFF, active);
-		Smooth.round(g, x, y, w, h, 5, Smooth.mix(base, Theme.CARD_HOVER, hover));
-		int line = Math.round((w - 12) * active);
-		if (line > 0) g.fill(x + (w - line) / 2, y + h - 2, x + (w + line) / 2, y + h - 1, Theme.accent.color);
+		int base = Smooth.mix(Theme.CARD, Theme.accent.color & 0x00FFFFFF | 0x90000000, active);
+		Smooth.round(g, x, y, w, h, 6, Smooth.mix(base, Theme.CARD_HOVER, hover * 0.7F));
 		g.drawCenteredString(font, label, x + w / 2, y + (h - 8) / 2, Theme.WHITE);
 	}
 
+	// A press only counts on release, so that dragging the list does not toggle anything.
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (event.button() == 0) {
-			for (Box box : boxes) {
-				if (box.has(event.x(), event.y())) {
-					box.action().run();
-					return true;
-				}
-			}
-		}
-		return super.mouseClicked(event, doubleClick);
+		if (event.button() != 0) return super.mouseClicked(event, doubleClick);
+		dragged = 0;
+		pressed = null;
+		for (Box box : boxes) if (box.has(event.x(), event.y())) pressed = box;
+		return true;
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+		dragged += Math.abs(dragY);
+		scroll = Math.max(0, Math.min(maxScroll, scroll - (int) Math.round(dragY)));
+		return true;
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		if (pressed != null && dragged < 5 && pressed.has(event.x(), event.y())) pressed.action().run();
+		pressed = null;
+		return super.mouseReleased(event);
 	}
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		page -= (int) Math.signum(scrollY);
+		scroll = Math.max(0, Math.min(maxScroll, scroll - (int) (scrollY * 20)));
 		return true;
 	}
 

@@ -5,6 +5,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
@@ -44,6 +47,14 @@ final class Hud {
 
 		int sw = g.guiWidth();
 		int sh = g.guiHeight();
+		if (Feature.LOW_HEALTH.enabled) lowHealth(g, mc, sw, sh);
+		if (Feature.COMPASS.enabled) compass(g, mc, Widget.COMPASS.left(sw), Widget.COMPASS.top(sh));
+		if (Feature.TARGET.enabled) target(g, mc, Widget.TARGET.left(sw), Widget.TARGET.top(sh));
+		if (Feature.ITEMS.enabled) items(g, mc, Widget.ITEMS.left(sw), Widget.ITEMS.top(sh));
+		if (Feature.COMBO.enabled && Combat.combo() > 1) {
+			String text = Combat.combo() + " combo";
+			line(g, text, Widget.COMBO.left(sw) + (60 - mc.font.width(text) - 6) / 2, Widget.COMBO.top(sh));
+		}
 		info(g, mc, Widget.INFO.left(sw), Widget.INFO.top(sh));
 
 		if (Feature.KEYSTROKES.enabled) {
@@ -84,6 +95,56 @@ final class Hud {
 				}
 				itemY += 18;
 			}
+		}
+	}
+
+	private static void lowHealth(GuiGraphics g, Minecraft mc, int sw, int sh) {
+		if (mc.player.isCreative() || mc.player.isSpectator() || mc.player.getHealth() > 6) return;
+		int alpha = 90 + (int) (50 * Math.sin(System.currentTimeMillis() / 200.0));
+		int red = alpha << 24 | 0xE02040;
+		int edge = sh / 5;
+		g.fillGradient(0, 0, sw, edge, red, 0x00E02040);
+		g.fillGradient(0, sh - edge, sw, sh, 0x00E02040, red);
+	}
+
+	private static void compass(GuiGraphics g, Minecraft mc, int x, int y) {
+		if (Config.hudBackground) Smooth.round(g, x, y, 120, 16, 6, 0x90141228);
+		float yaw = ((mc.player.getYRot() % 360) + 360) % 360;
+		String[] names = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
+		for (int i = 0; i < 8; i++) {
+			float diff = ((i * 45 - yaw + 540) % 360) - 180;
+			if (Math.abs(diff) > 70) continue;
+			g.drawCenteredString(mc.font, names[i], x + 60 + Math.round(diff * 0.75F), y + 4, i % 2 == 0 ? WHITE : 0xFF9D9ABF);
+		}
+		g.fill(x + 59, y + 13, x + 61, y + 16, Theme.accent.color);
+	}
+
+	private static void target(GuiGraphics g, Minecraft mc, int x, int y) {
+		if (!(mc.crosshairPickEntity instanceof LivingEntity entity) || entity.isInvisible()) return;
+		float health = Math.max(0, Math.min(1, entity.getHealth() / entity.getMaxHealth()));
+		float shown = Smooth.toward("target", health);
+		Smooth.round(g, x, y, 110, 26, 7, 0xB0141228);
+		g.drawString(mc.font, mc.font.plainSubstrByWidth(entity.getName().getString(), 72), x + 6, y + 5, WHITE, true);
+		String hp = String.format("%.1f", entity.getHealth());
+		g.drawString(mc.font, hp, x + 104 - mc.font.width(hp), y + 5, GOLD, true);
+		Smooth.round(g, x + 6, y + 17, 98, 4, 2, 0xFF3A3460);
+		int filled = Math.round(98 * shown);
+		if (filled > 0) Smooth.round(g, x + 6, y + 17, filled, 4, 2, Smooth.mix(0xFFE0405A, 0xFF5CD68A, shown));
+	}
+
+	private static void items(GuiGraphics g, Minecraft mc, int x, int y) {
+		Item[] wanted = {Items.TOTEM_OF_UNDYING, Items.GOLDEN_APPLE, Items.ENDER_PEARL, Items.ARROW};
+		var inventory = mc.player.getInventory();
+		for (Item item : wanted) {
+			int count = 0;
+			for (int i = 0; i < inventory.getContainerSize(); i++) {
+				ItemStack stack = inventory.getItem(i);
+				if (stack.is(item)) count += stack.getCount();
+			}
+			if (count == 0) continue;
+			g.renderItem(new ItemStack(item), x, y);
+			g.drawString(mc.font, "x" + count, x + 18, y + 5, WHITE, true);
+			y += 18;
 		}
 	}
 

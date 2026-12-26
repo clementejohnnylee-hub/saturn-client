@@ -29,7 +29,12 @@ final class TitleMenuScreen extends Screen {
 		super.render(g, mouseX, mouseY, partialTick);
 		int radius = Math.max(8, Math.min(30, (top() - 30) / 3));
 		Theme.saturn(g, width / 2, top() / 2 - 8, radius);
-		g.drawCenteredString(font, "SATURN CLIENT", width / 2, top() - 14, Theme.GOLD);
+		g.pose().pushMatrix();
+		g.pose().translate(width / 2F, top() - 20);
+		g.pose().scale(1.6F, 1.6F);
+		g.drawCenteredString(font, "SATURN CLIENT", 0, 0, Smooth.mix(Theme.GOLD, Theme.PURPLE,
+				(float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 900.0))));
+		g.pose().popMatrix();
 		for (int i = 0; i < ITEMS.length; i++) {
 			int x = width / 2 - 90;
 			int y = top() + i * 22;

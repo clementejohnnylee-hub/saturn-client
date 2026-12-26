@@ -5,7 +5,11 @@ enum Widget {
 	INFO("Info", 4, 4),
 	KEYS("Keys", 4, 98),
 	POTIONS("Potions", 80, 4),
-	ARMOR("Armor", -1, -1);
+	ARMOR("Armor", -1, -1),
+	COMPASS("Compass", -2, 4),
+	TARGET("Target", -2, 30),
+	ITEMS("Items", -1, 100),
+	COMBO("Combo", -2, 62);
 
 	final String label;
 	final int defaultX;
@@ -27,6 +31,10 @@ enum Widget {
 			case KEYS -> 64;
 			case POTIONS -> 110;
 			case ARMOR -> 46;
+			case COMPASS -> 120;
+			case TARGET -> 110;
+			case ITEMS -> 40;
+			case COMBO -> 60;
 		};
 	}
 
@@ -36,11 +44,15 @@ enum Widget {
 			case KEYS -> 86;
 			case POTIONS -> 40;
 			case ARMOR -> 90;
+			case COMPASS -> 16;
+			case TARGET -> 26;
+			case ITEMS -> 72;
+			case COMBO -> 14;
 		};
 	}
 
 	int left(int screenWidth) {
-		int value = x < 0 ? screenWidth - width() - 2 : x;
+		int value = x == -2 ? (screenWidth - width()) / 2 : x < 0 ? screenWidth - width() - 2 : x;
 		return Math.max(0, Math.min(value, screenWidth - width()));
 	}
 
