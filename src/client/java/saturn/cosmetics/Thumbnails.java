@@ -40,7 +40,7 @@ public final class Thumbnails {
 		int grey = 0xFF4A4763;
 		if (c.anchor == Cosmetic.Anchor.HEAD) mesh.box(-4, 0, -4, 8, 8, 8, grey);
 		int own = mesh.quads().size();
-		c.build(mesh, 0.55, color);
+		c.build(mesh, 0.75, color);
 
 		// Back items are viewed from behind, everything else from the front.
 		boolean behind = c.slot == Cosmetic.Slot.WINGS || c.slot == Cosmetic.Slot.BACK;

@@ -30,7 +30,7 @@ public final class Modules {
 	public static final List<Module> ALL = new ArrayList<>();
 	private static final long STARTED = System.currentTimeMillis();
 
-	public static final Module KEYSTROKES = hud("keystrokes", "Keystrokes", "Shows movement keys and mouse buttons", true, 0, 0.42, Modules::keystrokes)
+	public static final Module KEYSTROKES = hud("keystrokes", "Keystrokes", "Shows movement keys and mouse buttons", true, 0, 0.46, Modules::keystrokes)
 			.with(Setting.toggle("mouse", "Mouse buttons", true), Setting.toggle("space", "Space bar", true), Setting.color("pressed", "Pressed colour", 0));
 	public static final Module FPS = text("fps", "FPS", "Frames per second", true, 0, 0, m -> List.of(Minecraft.getInstance().getFps() + " FPS"));
 	public static final Module CPS = text("cps", "CPS", "Clicks per second", true, 0, 0.065, m -> List.of(Stats.cps(0) + " | " + Stats.cps(1) + " CPS"));
@@ -58,7 +58,7 @@ public final class Modules {
 		LocalPlayer p = Minecraft.getInstance().player;
 		return List.of(String.format(Locale.ROOT, "Saturation %.1f", p == null ? 0f : p.getFoodData().getSaturationLevel()));
 	});
-	public static final Module ITEMS = text("items", "Item Counter", "Totems, arrows, apples and pearls", false, 1, 0.72, Modules::items);
+	public static final Module ITEMS = text("items", "Item Counter", "Totems, arrows, apples and pearls", false, 0.84, 0.55, Modules::items);
 	public static final Module DAY = text("day", "Day Counter", "In-game day", false, 0.77, 0, m -> {
 		var level = Minecraft.getInstance().level;
 		return List.of("Day " + (level == null ? 0 : level.getDayTime() / 24000));
