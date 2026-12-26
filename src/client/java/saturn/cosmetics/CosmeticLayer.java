@@ -67,7 +67,7 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
 						.setUv(0.5f, 0.5f)
 						.setOverlay(OverlayTexture.NO_OVERLAY)
 						.setLight(q.glow ? 0x00F000F0 : light)
-						.setNormal(pose, nx * flip / length, q.glow ? -1 : ny * flip / length, nz * flip / length);
+						.setNormal(pose, q.glow ? 0 : nx * flip / length, q.glow ? -1 : ny * flip / length, q.glow ? 0 : nz * flip / length);
 			}
 		}
 	}
