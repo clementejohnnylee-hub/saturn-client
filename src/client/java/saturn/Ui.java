@@ -135,6 +135,34 @@ public final class Ui {
 		g.blit(RenderPipelines.GUI_TEXTURED, disc, x, y, (float) u, (float) v, r, r, r * 2, r * 2, color);
 	}
 
+	/** A one-line rounded outline, one GUI pixel thinned to stay crisp. */
+	public static void ring(GuiGraphics g, float x, float y, float w, float h, float radius, int color) {
+		if ((color >>> 24) == 0 || w <= 0 || h <= 0) return;
+		float k = density(g);
+		g.pose().pushMatrix();
+		g.pose().scale(1 / k, 1 / k);
+		int left = Math.round(x * k), top = Math.round(y * k);
+		int right = Math.round((x + w) * k), bottom = Math.round((y + h) * k);
+		int t = Math.max(1, Math.round(k * 0.5f));
+		int r = Math.max(0, Math.min(Math.min(Math.round(radius * k), 128), Math.min(right - left, bottom - top) / 2));
+		if (r > 0) {
+			int d = r * 2;
+			Identifier id = image("ring" + r + "-" + t, d, d, 4, (px, py) -> {
+				double distance = Math.hypot(px - r, py - r);
+				return distance <= r && distance >= r - t ? 0xFFFFFFFF : 0;
+			});
+			corner(g, id, left, top, 0, 0, r, color);
+			corner(g, id, right - r, top, r, 0, r, color);
+			corner(g, id, left, bottom - r, 0, r, r, color);
+			corner(g, id, right - r, bottom - r, r, r, r, color);
+		}
+		g.fill(left + r, top, right - r, top + t, color);
+		g.fill(left + r, bottom - t, right - r, bottom, color);
+		g.fill(left, top + Math.max(r, t), left + t, bottom - Math.max(r, t), color);
+		g.fill(right - t, top + Math.max(r, t), right, bottom - Math.max(r, t), color);
+		g.pose().popMatrix();
+	}
+
 	public static void dot(GuiGraphics g, float cx, float cy, float radius, int color) {
 		round(g, cx - radius, cy - radius, radius * 2, radius * 2, radius, color);
 	}

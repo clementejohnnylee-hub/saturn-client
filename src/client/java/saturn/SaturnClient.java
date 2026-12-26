@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -18,6 +19,8 @@ import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import saturn.cosmetics.CosmeticLayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
@@ -57,6 +60,14 @@ public class SaturnClient implements ClientModInitializer {
 			}
 		});
 
+		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+			if (renderer instanceof AvatarRenderer<?> avatar) helper.register(new CosmeticLayer(avatar));
+		});
+		// The potion module replaces the vanilla effect icons.
+		HudElementRegistry.replaceElement(VanillaHudElements.STATUS_EFFECTS, vanilla -> (graphics, delta) -> {
+			if (!Modules.POTIONS.enabled) vanilla.render(graphics, delta);
+		});
+
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (level.isClientSide()) Stats.attack(entity);
 			return InteractionResult.PASS;
@@ -72,7 +83,7 @@ public class SaturnClient implements ClientModInitializer {
 
 		DebugScreenEntry entry = (lines, level, clientChunk, serverChunk) -> {
 			long on = Modules.ALL.stream().filter(m -> m.enabled).count();
-			lines.addLine("Saturn Client 2.2: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
+			lines.addLine("Saturn Client 2.3: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
 		};
 		Identifier info = Identifier.fromNamespaceAndPath("saturn", "info");
 		DebugScreenEntries.register(info, entry);

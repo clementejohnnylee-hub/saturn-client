@@ -7,13 +7,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.effect.MobEffects;
 import org.lwjgl.glfw.GLFW;
 import saturn.Config;
-import saturn.Cosmetics;
+import saturn.cosmetics.Cosmetic;
+import saturn.cosmetics.Wardrobe;
 import saturn.Hud;
 import saturn.Module;
 import saturn.Modules;
 import saturn.Stats;
 import saturn.gui.MenuScreen;
 import saturn.gui.SaturnScreen;
+import saturn.gui.WardrobeScreen;
 
 import java.util.function.Predicate;
 
@@ -32,7 +34,7 @@ final class Interactions {
 	void run() {
 		context.runOnClient(mc -> {
 			Modules.ALL.forEach(Module::reset);
-			Cosmetics.select(0);
+			Wardrobe.clear();
 			saturn.Ui.accent = 0;
 		});
 		context.waitTicks(10);
@@ -102,9 +104,37 @@ final class Interactions {
 		// Sections, capes, theme and settings controls.
 		context.setScreen(() -> new MenuScreen(null));
 		context.waitTicks(20);
-		click(context, "Capes");
-		click(context, "cape:Nebula");
-		check("tapping a cape wears it", mc -> Cosmetics.selected() == 2);
+		click(context, "Wardrobe");
+		check("rail opens the wardrobe", mc -> mc.screen instanceof WardrobeScreen);
+		click(context, "tab:Capes");
+		click(context, "item:cape_nebula");
+		check("trying on does not equip", mc -> Wardrobe.equipped(Cosmetic.Slot.CAPE) == null);
+		click(context, "Equip");
+		check("equip wears the cape", mc -> "cape_nebula".equals(Wardrobe.equipped(Cosmetic.Slot.CAPE).id));
+		click(context, "tab:Wings");
+		click(context, "item:wings_demon");
+		click(context, "Equip");
+		check("cosmetics combine", mc -> Wardrobe.outfit().size() == 2);
+		click(context, "Unequip");
+		check("unequip removes only that item", mc -> Wardrobe.equipped(Cosmetic.Slot.WINGS) == null && Wardrobe.equipped(Cosmetic.Slot.CAPE) != null);
+		click(context, "Colour: Original");
+		check("colour button recolours", mc -> Wardrobe.tintIndex(Wardrobe.byId("wings_demon")) == 1);
+		float spin = context.computeOnClient(mc -> ((WardrobeScreen) mc.screen).spin());
+		double[] centre = context.computeOnClient(mc -> {
+			double[] p = ((SaturnScreen) mc.screen).centre("preview");
+			return new double[] {p[0], p[1]};
+		});
+		drag(centre[0], centre[1], centre[0] + 30, centre[1]);
+		check("dragging turns the preview", mc -> ((WardrobeScreen) mc.screen).spin() != spin);
+		context.runOnClient(mc -> {
+			Wardrobe.equip(Wardrobe.byId("hat_crown"));
+			Config.save();
+			Wardrobe.clear();
+			Config.load();
+		});
+		check("outfit is saved", mc -> Wardrobe.outfit().size() == 2);
+		context.setScreen(() -> new MenuScreen(null));
+		context.waitTicks(20);
 		click(context, "Style");
 		int accent = saturn.Ui.accent;
 		click(context, "Theme: " + saturn.Ui.ACCENT_NAMES[accent]);
@@ -145,6 +175,7 @@ final class Interactions {
 
 		context.runOnClient(mc -> {
 			Modules.ALL.forEach(Module::reset);
+			Wardrobe.clear();
 			saturn.Ui.accent = 0;
 			Config.save();
 		});

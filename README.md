@@ -1,11 +1,13 @@
-# Saturn Client 2.2
+# Saturn Client 2.3
 
 Client mod for Minecraft Java 1.21.11 (Fabric), made with Mojo Launcher on Android in mind. Needs Fabric API.
 
 - Open the menu with Right Shift, the Saturn title screen, or the "Saturn" button on the pause screen.
 - Mod menu with search and drag scrolling, HUD editor (drag to move, drag the corner to resize).
 - HUD mods, PvP and visual mods, custom crosshair, zoom, toggle sprint and sneak, fullbright.
-- FPS Boost presets, five colour themes, capes (only you see them), Saturn loading screen and menu sky.
+- HUD panels with background, border, corner radius and colour settings per module; potion icons.
+- Wardrobe: wings, hats, capes, particles, pets and accessories with a 3D preview, rarity and colour choice. Original designs; only you see them.
+- FPS Boost presets, five colour themes, Saturn loading screen and menu sky.
 - Smooth font (Poppins, SIL Open Font License) and anti-aliased shapes.
 - Vanilla F3 works as usual; the menu also has an F3 button.
 

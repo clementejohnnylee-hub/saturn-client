@@ -5,7 +5,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
 import saturn.Config;
-import saturn.Cosmetics;
+import saturn.cosmetics.Wardrobe;
+import saturn.gui.WardrobeScreen;
 import saturn.Modules;
 import saturn.gui.HudEditorScreen;
 import saturn.gui.MenuScreen;
@@ -27,13 +28,52 @@ public class SaturnGameTest implements FabricClientGameTest {
 			world.getClientWorld().waitForChunksRender();
 			context.runOnClient(mc -> {
 				Modules.ALL.forEach(m -> m.enabled = true);
-				Cosmetics.select(1);
+				equip("cape_galaxy", "wings_seraph", "hat_crown", "pet_dragon", "aura_runes");
 			});
 			context.waitTicks(40);
 			context.takeScreenshot("hud-all-mods");
-			context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			// Look straight ahead with a clean HUD and photograph outfits in the world from both sides.
+			context.runOnClient(mc -> {
+				mc.options.hideGui = true;
+				mc.player.setXRot(8);
+			});
+			String[][] outfits = {
+					{"cape_galaxy", "wings_seraph", "hat_crown", "pet_dragon", "aura_runes"},
+					{"wings_demon", "hat_witch", "fx_flames", "aura_flame", "pet_ghost"},
+					{"cape_lava", "wings_dragon", "hat_knight", "fx_magic"},
+					{"wings_monarch", "hat_cat", "face_glasses", "fx_hearts", "pet_shoulderfox"},
+					{"back_swords", "hat_headphones", "face_visor", "halo_saturn", "pet_bee"},
+					{"back_jetpack", "hat_tophat", "fx_stars", "pet_saturn"},
+					{"wings_clockwork", "hat_beanie", "aura_storm", "pet_slime"},
+					{"wings_aurora", "face_kitsune", "halo_angel", "pet_fox"},
+					{"back_shield", "hat_bunny", "fx_snow", "pet_bird"},
+					{"back_pack", "hat_santa", "halo_stars", "fx_sparkles", "cape_aurora"}};
+			for (int i = 0; i < outfits.length; i++) {
+				String[] outfit = outfits[i];
+				for (CameraType camera : new CameraType[] {CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_FRONT}) {
+					context.runOnClient(mc -> {
+						Wardrobe.clear();
+						equip(outfit);
+						mc.options.setCameraType(camera);
+					});
+					context.waitTicks(12);
+					context.takeScreenshot("outfit-" + i + (camera == CameraType.THIRD_PERSON_BACK ? "-back" : "-front"));
+				}
+			}
+			context.runOnClient(mc -> {
+				mc.options.hideGui = false;
+				Wardrobe.clear();
+				equip(outfits[0]);
+			});
+			String[] tabs = {"Wings", "Hats", "Capes", "Particles", "Pets", "Accessories"};
+			context.setScreen(() -> new WardrobeScreen(null));
 			context.waitTicks(20);
-			context.takeScreenshot("cape");
+			for (String tab : tabs) {
+				Interactions.click(context, "tab:" + tab);
+				context.waitTicks(20);
+				context.takeScreenshot("wardrobe-" + tab.toLowerCase(java.util.Locale.ROOT));
+			}
+			context.setScreen(() -> null);
 			context.runOnClient(mc -> {
 				mc.options.setCameraType(CameraType.FIRST_PERSON);
 				mc.debugEntries.setOverlayVisible(true);
@@ -48,7 +88,7 @@ public class SaturnGameTest implements FabricClientGameTest {
 			context.setScreen(() -> new SettingsScreen(null, Modules.CROSSHAIR));
 			context.waitTicks(10);
 			context.takeScreenshot("crosshair-settings");
-			for (String section : new String[] {"Capes", "Boost", "Style"}) {
+			for (String section : new String[] {"Boost", "Style"}) {
 				context.setScreen(() -> new MenuScreen(null));
 				context.waitTicks(10);
 				Interactions.click(context, section);
@@ -62,5 +102,9 @@ public class SaturnGameTest implements FabricClientGameTest {
 			context.runOnClient(mc -> Config.save());
 			new Interactions(context, world).run();
 		}
+	}
+
+	private static void equip(String... ids) {
+		for (String id : ids) Wardrobe.equip(Wardrobe.byId(id));
 	}
 }

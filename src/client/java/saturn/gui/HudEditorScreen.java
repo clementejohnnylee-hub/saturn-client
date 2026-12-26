@@ -42,12 +42,9 @@ public final class HudEditorScreen extends Screen {
 			int[] b = Hud.draw(g, m, true);
 			if (b == null) continue;
 			boxes.put(m, b);
-			int color = m == selected ? 0xFFE8C476 : 0x80FFFFFF;
-			g.fill(b[0] - 1, b[1] - 1, b[0] + b[2] + 1, b[1], color);
-			g.fill(b[0] - 1, b[1] + b[3], b[0] + b[2] + 1, b[1] + b[3] + 1, color);
-			g.fill(b[0] - 1, b[1], b[0], b[1] + b[3], color);
-			g.fill(b[0] + b[2], b[1], b[0] + b[2] + 1, b[1] + b[3], color);
-			if (m == selected) g.fill(b[0] + b[2] - 3, b[1] + b[3] - 3, b[0] + b[2] + 5, b[1] + b[3] + 5, color);
+			float lit = Ui.toward("edit-" + m.id, m == selected ? 1 : 0);
+			Ui.ring(g, b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4, 4, Ui.mix(0x70FFFFFF, Ui.accent(), lit));
+			if (m == selected) Ui.dot(g, b[0] + b[2] + 1, b[1] + b[3] + 1, 4, Ui.accent());
 		}
 		if (moving) {
 			g.fill(width / 2, 0, width / 2 + 1, height, 0x30FFFFFF);
@@ -110,8 +107,8 @@ public final class HudEditorScreen extends Screen {
 			double base = b[2] / selected.scale;
 			resize((event.x() - b[0]) / base);
 		} else if (moving) {
-			selected.x = place(event.x() - grabX, width - b[2]);
-			selected.y = place(event.y() - grabY, height - b[3]);
+			selected.x = place(event.x() - grabX - Hud.MARGIN, width - b[2] - Hud.MARGIN * 2);
+			selected.y = place(event.y() - grabY - Hud.MARGIN, height - b[3] - Hud.MARGIN * 2);
 		}
 		return true;
 	}

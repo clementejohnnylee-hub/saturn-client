@@ -5,12 +5,15 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 
+import saturn.cosmetics.Wardrobe;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 public final class Config {
 	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("saturn.json");
 
+	private static final int LAYOUT = 2;
 	static boolean debugLineAdded;
 	public static boolean customTitle = true;
 
@@ -25,14 +28,23 @@ public final class Config {
 			if (root.has("accent")) Ui.accent = root.get("accent").getAsInt();
 			if (root.has("smoothFont")) Ui.smoothFont = root.get("smoothFont").getAsBoolean();
 			if (root.has("customTitle")) customTitle = root.get("customTitle").getAsBoolean();
-			if (root.has("cape")) Cosmetics.select(root.get("cape").getAsInt());
+			Wardrobe.clear();
+			if (root.has("cape")) equipOldCape(root.get("cape").getAsInt());
+			if (root.has("outfit")) {
+				for (var e : root.getAsJsonObject("outfit").entrySet()) equip(e.getValue().getAsString());
+			}
+			if (root.has("tints")) {
+				for (var e : root.getAsJsonObject("tints").entrySet()) Wardrobe.setTint(e.getKey(), e.getValue().getAsInt());
+			}
+			// Positions saved by an older HUD design are dropped once, so the new layout shows.
+			boolean sameLayout = root.has("layout") && root.get("layout").getAsInt() >= LAYOUT;
 			JsonObject modules = root.getAsJsonObject("modules");
 			for (Module m : Modules.ALL) {
 				JsonObject o = modules.getAsJsonObject(m.id);
 				if (o == null) continue;
 				if (o.has("enabled")) m.enabled = o.get("enabled").getAsBoolean();
-				if (o.has("x")) m.x = clamp(o.get("x").getAsDouble(), 0, 1);
-				if (o.has("y")) m.y = clamp(o.get("y").getAsDouble(), 0, 1);
+				if (sameLayout && o.has("x")) m.x = clamp(o.get("x").getAsDouble(), 0, 1);
+				if (sameLayout && o.has("y")) m.y = clamp(o.get("y").getAsDouble(), 0, 1);
 				if (o.has("scale")) m.scale = clamp(o.get("scale").getAsDouble(), 0.5, 3);
 				for (Setting s : m.settings) if (o.has(s.id)) s.set(o.get(s.id).getAsDouble());
 			}
@@ -58,7 +70,13 @@ public final class Config {
 		root.addProperty("accent", Ui.accent);
 		root.addProperty("smoothFont", Ui.smoothFont);
 		root.addProperty("customTitle", customTitle);
-		root.addProperty("cape", Cosmetics.selected());
+		JsonObject outfit = new JsonObject();
+		Wardrobe.outfit().forEach((slot, c) -> outfit.addProperty(slot.name(), c.id));
+		root.add("outfit", outfit);
+		JsonObject tints = new JsonObject();
+		Wardrobe.tints().forEach(tints::addProperty);
+		root.add("tints", tints);
+		root.addProperty("layout", LAYOUT);
 		root.add("modules", modules);
 		try {
 			Files.writeString(FILE, new GsonBuilder().setPrettyPrinting().create().toJson(root));
@@ -91,8 +109,19 @@ public final class Config {
 		}
 		customTitle = Boolean.parseBoolean(p.getProperty("customTitle", "true"));
 		int cape = java.util.List.of("NONE", "RINGS", "NEBULA", "ECLIPSE", "TITAN").indexOf(p.getProperty("cape", "NONE"));
-		Cosmetics.select(new int[] {0, 1, 2, 6, 7}[Math.max(0, cape)]);
+		equipOldCape(new int[] {0, 1, 2, 6, 7}[Math.max(0, cape)]);
 		Ui.accent = Math.max(0, java.util.List.of("GOLD", "PURPLE", "TEAL", "ROSE", "BLUE").indexOf(p.getProperty("accent", "GOLD")));
+	}
+
+	/** Saturn 2.0 to 2.2 stored the cape as a number. */
+	private static void equipOldCape(int index) {
+		String[] ids = {"saturn", "nebula", "sunset", "emerald", "midnight", "eclipse", "titan"};
+		if (index > 0 && index <= ids.length) equip("cape_" + ids[index - 1]);
+	}
+
+	private static void equip(String id) {
+		var cosmetic = Wardrobe.byId(id);
+		if (cosmetic != null) Wardrobe.equip(cosmetic);
 	}
 
 	private static double clamp(double v, double min, double max) {

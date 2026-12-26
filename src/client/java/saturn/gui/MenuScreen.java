@@ -4,10 +4,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import org.lwjgl.glfw.GLFW;
 import saturn.Config;
-import saturn.Cosmetics;
 import saturn.Module;
 import saturn.Modules;
 import saturn.Performance;
@@ -18,7 +16,7 @@ import java.util.Locale;
 
 /** A side rail picks the section; the list beside it scrolls by dragging or the wheel. */
 public final class MenuScreen extends SaturnScreen {
-	private static final String[] SECTIONS = {"All", "HUD", "PvP", "Visual", "Boost", "Capes", "Style"};
+	private static final String[] SECTIONS = {"All", "HUD", "PvP", "Visual", "Boost", "Style", "Wardrobe"};
 	private static final int RAIL = 76, LEFT = RAIL + 8, LIST = W - LEFT - 8, TOP = 52, BOTTOM = H - 18;
 	private static String section = "All";
 	private String search = "";
@@ -42,6 +40,10 @@ public final class MenuScreen extends SaturnScreen {
 			Ui.round(g, 10, y, RAIL - 16, 20, 7, Ui.alpha(Ui.accent(), (int) (on * 210)));
 			Ui.center(g, name, RAIL / 2 + 2, y + 6, WHITE);
 			zone(name, 10, y, RAIL - 16, 20, () -> {
+				if (name.equals("Wardrobe")) {
+					minecraft.setScreen(new WardrobeScreen(this));
+					return;
+				}
 				section = name;
 				search = "";
 				scroll = scrollTarget = 0;
@@ -60,7 +62,6 @@ public final class MenuScreen extends SaturnScreen {
 		Ui.round(g, LEFT, 29, LIST, 18, 8, 0x80000000);
 		String title = switch (section) {
 			case "Boost" -> "FPS Boost - FPS now: " + minecraft.getFps();
-			case "Capes" -> "Capes - only you can see them";
 			case "Style" -> "Style";
 			default -> "Type to search " + section.toLowerCase(Locale.ROOT).replace("all", "all") + " mods..";
 		};
@@ -72,7 +73,6 @@ public final class MenuScreen extends SaturnScreen {
 		int height;
 		if (mods) height = mods(g, TOP - offset, mouseX, mouseY);
 		else if (section.equals("Boost")) height = boost(g, TOP - offset, mouseX, mouseY);
-		else if (section.equals("Capes")) height = capes(g, TOP - offset, mouseX, mouseY);
 		else height = style(g, TOP - offset, mouseX, mouseY);
 		unclip(g);
 
@@ -132,31 +132,6 @@ public final class MenuScreen extends SaturnScreen {
 			y += 38;
 		}
 		return y - start;
-	}
-
-	private int capes(GuiGraphics g, int y, int mouseX, int mouseY) {
-		int cw = (LIST - 16) / 4;
-		int detail = Cosmetics.DETAIL;
-		for (int i = 0; i < Cosmetics.NAMES.length; i++) {
-			int index = i;
-			int x = LEFT + (i % 4) * (cw + 4);
-			int cy = y + (i / 4) * 82;
-			boolean on = Cosmetics.selected() == i;
-			float lit = Ui.toward("cape" + i, on ? 1 : inside(mouseX, mouseY, x, cy, cw, 78) ? 0.4f : 0);
-			Ui.round(g, x, cy, cw, 78, 9, Ui.mix(Ui.CARD, Ui.alpha(Ui.accent(), 0x90), lit));
-			if (i == 0) {
-				Ui.center(g, "-", x + cw / 2, cy + 28, GREY);
-			} else {
-				g.blit(RenderPipelines.GUI_TEXTURED, Cosmetics.texture(i), x + cw / 2 - 17, cy + 7, (float) detail, (float) detail,
-						34, 54, 10 * detail, 16 * detail, 64 * detail, 32 * detail);
-			}
-			Ui.center(g, Cosmetics.NAMES[i], x + cw / 2, cy + 66, WHITE);
-			zone("cape:" + Cosmetics.NAMES[i], x, cy, cw, 78, () -> {
-				Cosmetics.select(index);
-				Config.save();
-			});
-		}
-		return (Cosmetics.NAMES.length + 3) / 4 * 82;
 	}
 
 	private int style(GuiGraphics g, int y, int mouseX, int mouseY) {

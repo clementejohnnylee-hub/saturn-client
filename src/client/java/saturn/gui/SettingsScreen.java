@@ -22,6 +22,7 @@ public final class SettingsScreen extends SaturnScreen {
 
 	@Override
 	void draw(GuiGraphics g, int mouseX, int mouseY) {
+		Ui.text(g, module.name, 12, 9, Ui.accent(), false);
 		button(g, "Reset", W - 104, 5, 46, CARD, mouseX, mouseY, module::reset);
 		button(g, "Back", W - 54, 5, 46, CARD, mouseX, mouseY, this::onClose);
 		boolean crosshair = module == Modules.CROSSHAIR;

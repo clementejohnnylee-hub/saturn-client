@@ -75,6 +75,14 @@ public abstract class SaturnScreen extends Screen {
 		return (screenY - originY) / fit;
 	}
 
+	double[] toScreen(double x, double y) {
+		return new double[] {originX + x * fit, originY + y * fit};
+	}
+
+	float fit() {
+		return fit;
+	}
+
 	/** Cuts drawing and clicking to a band of the panel. */
 	void clip(GuiGraphics g, int x, int top, int w, int bottom) {
 		clipTop = top;

@@ -1,6 +1,8 @@
 package saturn;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
@@ -8,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -27,16 +30,16 @@ public final class Modules {
 	public static final List<Module> ALL = new ArrayList<>();
 	private static final long STARTED = System.currentTimeMillis();
 
-	public static final Module KEYSTROKES = hud("keystrokes", "Keystrokes", "Shows movement keys and mouse buttons", true, 0, 0.32, Modules::keystrokes)
-			.with(Setting.toggle("mouse", "Mouse buttons", true), Setting.toggle("space", "Space bar", true), Setting.color("pressed", "Pressed colour", 1));
+	public static final Module KEYSTROKES = hud("keystrokes", "Keystrokes", "Shows movement keys and mouse buttons", true, 0, 0.42, Modules::keystrokes)
+			.with(Setting.toggle("mouse", "Mouse buttons", true), Setting.toggle("space", "Space bar", true), Setting.color("pressed", "Pressed colour", 0));
 	public static final Module FPS = text("fps", "FPS", "Frames per second", true, 0, 0, m -> List.of(Minecraft.getInstance().getFps() + " FPS"));
-	public static final Module CPS = text("cps", "CPS", "Clicks per second", true, 0, 0.07, m -> List.of(Stats.cps(0) + " | " + Stats.cps(1) + " CPS"));
-	public static final Module PING = text("ping", "Ping", "Delay to the server", true, 0, 0.14, Modules::ping);
-	public static final Module COORDS = text("coords", "Coordinates", "Position, facing and biome", true, 0, 0.8, Modules::coords)
+	public static final Module CPS = text("cps", "CPS", "Clicks per second", true, 0, 0.065, m -> List.of(Stats.cps(0) + " | " + Stats.cps(1) + " CPS"));
+	public static final Module PING = text("ping", "Ping", "Delay to the server", true, 0, 0.13, Modules::ping);
+	public static final Module COORDS = text("coords", "Coordinates", "Position, facing and biome", true, 0, 0.195, Modules::coords)
 			.with(Setting.toggle("facing", "Show facing", true), Setting.toggle("biome", "Show biome", false), Setting.toggle("chunk", "Show chunk", false));
-	public static final Module ARMOR = hud("armor", "Armor Status", "Armor and held item durability", true, 1, 0.3, Modules::armor)
+	public static final Module ARMOR = hud("armor", "Armor Status", "Armor and held item durability", true, 1, 0.58, Modules::armor)
 			.with(Setting.choice("layout", "Layout", 0, "Vertical", "Horizontal"), Setting.choice("durability", "Durability", 0, "Number", "Percent", "Off"), Setting.toggle("held", "Held item", true));
-	public static final Module POTIONS = text("potions", "Potion Effects", "Active effects and time left", true, 1, 0.1, Modules::potions);
+	public static final Module POTIONS = hud("potions", "Potion Effects", "Active effects with icons and time", true, 1, 0.08, Modules::potions);
 	public static final Module DIRECTION = hud("direction", "Direction HUD", "Compass bar", true, 0.5, 0, Modules::compass);
 	public static final Module CLOCK = text("clock", "Clock", "Real world time", false, 1, 0, m -> List.of(LocalTime.now().format(DateTimeFormatter.ofPattern(m.get("12h").on() ? "h:mm a" : "HH:mm", Locale.ROOT))))
 			.with(Setting.toggle("12h", "12 hour clock", true));
@@ -45,8 +48,8 @@ public final class Modules {
 		Runtime r = Runtime.getRuntime();
 		return List.of("Mem " + (r.totalMemory() - r.freeMemory()) * 100 / r.maxMemory() + "%");
 	});
-	public static final Module REACH = text("reach", "Reach Display", "Distance of your last hit", false, 0.5, 0.1, m -> List.of(Stats.reach() < 0 ? "No hit yet" : String.format(Locale.ROOT, "%.2f blocks", Stats.reach())));
-	public static final Module COMBO = text("combo", "Combo Counter", "Hits in a row without being hit", false, 0.5, 0.16, m -> List.of(Stats.combo() + " combo"));
+	public static final Module REACH = text("reach", "Reach Display", "Distance of your last hit", false, 0.5, 0.19, m -> List.of(Stats.reach() < 0 ? "No hit yet" : String.format(Locale.ROOT, "%.2f blocks", Stats.reach())));
+	public static final Module COMBO = text("combo", "Combo Counter", "Hits in a row without being hit", false, 0.5, 0.27, m -> List.of(Stats.combo() + " combo"));
 	public static final Module SERVER = text("server", "Server Address", "Server you are on", false, 0.5, 0.09, m -> {
 		var server = Minecraft.getInstance().getCurrentServer();
 		return List.of(server == null ? "Singleplayer" : server.ip);
@@ -96,7 +99,7 @@ public final class Modules {
 		return held.isEmpty() ? List.of() : List.of(held.getHoverName().getString() + " x" + held.getCount());
 	});
 	public static final Module DEATH = text("death", "Death Coords", "Where you last died", false, 0.3, 0.8, m -> List.of("Died at " + Stats.lastDeath()));
-	public static final Module TARGET = hud("target", "Target HUD", "Health of what you aim at", true, 0.5, 0.33, Modules::target);
+	public static final Module TARGET = hud("target", "Target HUD", "Health of what you aim at", true, 0.5, 0.39, Modules::target);
 
 	public static final Module HIT_MARKER = plain("hitmarker", "Hit Marker", "Flash when you attack", PVP, true);
 	public static final Module LOW_HEALTH = plain("lowhealth", "Low Health Glow", "Red edges at low health", PVP, true);
@@ -118,7 +121,19 @@ public final class Modules {
 	}
 
 	private static Module hud(String id, String name, String description, boolean enabled, double x, double y, Module.Painter painter) {
-		return add(new Module(id, name, description, HUD, enabled, x, y, painter));
+		return add(new Module(id, name, description, HUD, enabled, x, y, painter)).with(Setting.color("color", "Text colour", 0),
+				Setting.toggle("background", "Background", true), Setting.slider("opacity", "Background opacity", 100, 0, 255, 5),
+				Setting.toggle("border", "Thin border", true), Setting.slider("radius", "Corner radius", 3, 0, 10, 1), Setting.toggle("shadow", "Text shadow", true));
+	}
+
+	/** The shared Saturn panel: dark glass, rounded corners and a hairline border. */
+	private static void panel(Module m, GuiGraphics g, float x, float y, float w, float h) {
+		if (m.get("background").on()) Ui.round(g, x, y, w, h, m.get("radius").index(), m.get("opacity").index() << 24 | 0x08080C);
+		if (m.get("border").on()) Ui.ring(g, x, y, w, h, m.get("radius").index(), 0x30FFFFFF);
+	}
+
+	private static void label(Module m, GuiGraphics g, String text, int x, int y) {
+		Ui.text(g, text, x, y, m.get("color").argb(), m.get("shadow").on());
 	}
 
 	private static Module text(String id, String name, String description, boolean enabled, double x, double y, Lines lines) {
@@ -129,21 +144,20 @@ public final class Modules {
 				out = List.of(m.name);
 			}
 			return drawLines(m, g, out);
-		}).with(Setting.color("color", "Text colour", 0), Setting.toggle("background", "Background", true),
-				Setting.slider("opacity", "Background opacity", 110, 0, 255, 5), Setting.toggle("shadow", "Text shadow", true), Setting.toggle("brackets", "Brackets", false));
+		}).with(Setting.toggle("brackets", "Brackets", false));
 	}
 
 	private static int[] drawLines(Module m, GuiGraphics g, List<String> lines) {
 		boolean brackets = m.get("brackets").on();
-		int width = 40;
-		for (String s : lines) width = Math.max(width, Ui.width(brackets ? "[" + s + "]" : s));
-		width += 8;
-		int height = lines.size() * 10 + 4;
-		if (m.get("background").on()) Ui.round(g, 0, 0, width, height, 4, m.get("opacity").index() << 24 | 0x0B0A18);
+		boolean single = lines.size() == 1;
+		int width = single ? 56 : 40;
+		for (String s : lines) width = Math.max(width, Ui.width(brackets ? "[" + s + "]" : s) + 10);
+		int height = lines.size() * 10 + 5;
+		panel(m, g, 0, 0, width, height);
 		int y = 3;
 		for (String s : lines) {
 			String shown = brackets ? "[" + s + "]" : s;
-			Ui.text(g, shown, (width - Ui.width(shown)) / 2, y, m.get("color").argb(), m.get("shadow").on());
+			label(m, g, shown, single ? (width - Ui.width(shown)) / 2 : 5, y);
 			y += 10;
 		}
 		return new int[] {width, height};
@@ -167,17 +181,38 @@ public final class Modules {
 		return out;
 	}
 
-	private static List<String> potions(Module m) {
+	private static int[] potions(Module m, GuiGraphics g, boolean preview) {
 		LocalPlayer player = Minecraft.getInstance().player;
-		List<String> out = new ArrayList<>();
-		if (player == null) return out;
-		for (MobEffectInstance effect : player.getActiveEffects()) {
-			if (SaturnClient.isFullbrightEffect(effect)) continue;
-			String time = effect.isInfiniteDuration() ? "--"
-					: String.format(Locale.ROOT, "%d:%02d", effect.getDuration() / 1200, effect.getDuration() / 20 % 60);
-			out.add(effect.getEffect().value().getDisplayName().getString() + " " + (effect.getAmplifier() + 1) + "  " + time);
+		List<MobEffectInstance> effects = new ArrayList<>();
+		if (player != null) {
+			for (MobEffectInstance effect : player.getActiveEffects()) {
+				if (!SaturnClient.isFullbrightEffect(effect)) effects.add(effect);
+			}
 		}
-		return out;
+		if (effects.isEmpty()) {
+			if (!preview) return null;
+			effects.add(new MobEffectInstance(MobEffects.SPEED, 1800, 1));
+			effects.add(new MobEffectInstance(MobEffects.STRENGTH, 900, 0));
+		}
+		String[] names = new String[effects.size()], times = new String[effects.size()];
+		int width = 76;
+		for (int i = 0; i < names.length; i++) {
+			MobEffectInstance e = effects.get(i);
+			names[i] = e.getEffect().value().getDisplayName().getString() + (e.getAmplifier() > 0 ? " " + (e.getAmplifier() + 1) : "");
+			times[i] = e.isInfiniteDuration() ? "--" : String.format(Locale.ROOT, "%d:%02d", e.getDuration() / 1200, e.getDuration() / 20 % 60);
+			width = Math.max(width, Ui.width(names[i]) + 33);
+		}
+		int height = names.length * 24 + 4;
+		panel(m, g, 0, 0, width, height);
+		for (int i = 0; i < names.length; i++) {
+			int y = 3 + i * 24;
+			g.blitSprite(RenderPipelines.GUI_TEXTURED, Gui.getMobEffectSprite(effects.get(i).getEffect()), 5, y + 2, 18, 18);
+			label(m, g, names[i], 27, y + 2);
+			// The time turns red in the last ten seconds.
+			boolean ending = !effects.get(i).isInfiniteDuration() && effects.get(i).getDuration() < 200;
+			Ui.text(g, times[i], 27, y + 12, ending ? 0xFFFF6B6B : 0xFFB9B7C8, m.get("shadow").on());
+		}
+		return new int[] {width, height};
 	}
 
 	private static List<String> items(Module m) {
@@ -206,29 +241,47 @@ public final class Modules {
 
 	private static int[] keystrokes(Module m, GuiGraphics g, boolean preview) {
 		var o = Minecraft.getInstance().options;
-		int pressed = 0xC0000000 | (m.get("pressed").argb() & 0xFFFFFF);
-		key(g, o.keyUp.isDown(), "W", 22, 0, 20, pressed);
-		key(g, o.keyLeft.isDown(), "A", 0, 22, 20, pressed);
-		key(g, o.keyDown.isDown(), "S", 22, 22, 20, pressed);
-		key(g, o.keyRight.isDown(), "D", 44, 22, 20, pressed);
-		int y = 44;
+		key(m, g, "w", o.keyUp.isDown(), "W", null, 24, 0, 22, 22);
+		key(m, g, "a", o.keyLeft.isDown(), "A", null, 0, 24, 22, 22);
+		key(m, g, "s", o.keyDown.isDown(), "S", null, 24, 24, 22, 22);
+		key(m, g, "d", o.keyRight.isDown(), "D", null, 48, 24, 22, 22);
+		int y = 48;
 		if (m.get("mouse").on()) {
-			key(g, o.keyAttack.isDown(), "LMB " + Stats.cps(0), 0, y, 31, pressed);
-			key(g, o.keyUse.isDown(), "RMB " + Stats.cps(1), 33, y, 31, pressed);
-			y += 22;
+			key(m, g, "lmb", o.keyAttack.isDown(), "LMB", Stats.cps(0) + " CPS", 0, y, 34, 22);
+			key(m, g, "rmb", o.keyUse.isDown(), "RMB", Stats.cps(1) + " CPS", 36, y, 34, 22);
+			y += 24;
 		}
 		if (m.get("space").on()) {
-			key(g, o.keyJump.isDown(), "", 0, y, 64, pressed);
-			y += 22;
+			key(m, g, "space", o.keyJump.isDown(), "", null, 0, y, 70, 14);
+			y += 16;
 		}
-		return new int[] {64, y - 2};
+		return new int[] {70, y - 2};
 	}
 
-	private static void key(GuiGraphics g, boolean down, String label, int x, int y, int width, int pressed) {
-		float press = Ui.toward("key" + x + "," + y, down ? 1 : 0);
-		Ui.round(g, x, y, width, 20, 5, Ui.mix(0x900B0A18, pressed, press));
-		if (label.isEmpty()) Ui.round(g, x + 18, y + 9, width - 36, 2, 1, 0xFFFFFFFF);
-		else Ui.center(g, label, x + width / 2, y + 6, 0xFFFFFFFF);
+	private static void key(Module m, GuiGraphics g, String id, boolean down, String name, String small, int x, int y, int w, int h) {
+		float press = Ui.toward("key-" + id, down ? 1 : 0);
+		int pressed = 0xD8000000 | m.get("pressed").argb() & 0xFFFFFF;
+		int idle = m.get("background").on() ? m.get("opacity").index() << 24 | 0x08080C : 0;
+		int radius = m.get("radius").index();
+		Ui.round(g, x, y, w, h, radius, Ui.mix(idle, pressed, press));
+		if (m.get("border").on()) Ui.ring(g, x, y, w, h, radius, Ui.mix(0x30FFFFFF, 0x90FFFFFF, press));
+		// Text turns dark on a light pressed key so it stays readable.
+		int light = m.get("pressed").argb();
+		boolean bright = (light >> 16 & 255) * 3 + (light >> 8 & 255) * 6 + (light & 255) > 1300;
+		int color = bright ? Ui.mix(m.get("color").argb(), 0xFF101014, press) : m.get("color").argb();
+		boolean shadow = m.get("shadow").on() && press < 0.5f;
+		if (name.isEmpty()) {
+			Ui.round(g, x + 20, y + h / 2f - 1, w - 40, 2, 1, color);
+		} else if (small == null) {
+			Ui.text(g, name, x + (w - Ui.width(name)) / 2, y + 7, color, shadow);
+		} else {
+			Ui.text(g, name, x + (w - Ui.width(name)) / 2, y + 3, color, shadow);
+			g.pose().pushMatrix();
+			g.pose().translate(x + w / 2f, y + 13f);
+			g.pose().scale(0.7f, 0.7f);
+			Ui.text(g, small, -Ui.width(small) / 2, 0, color, false);
+			g.pose().popMatrix();
+		}
 	}
 
 	private static final EquipmentSlot[] ARMOR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
@@ -238,6 +291,7 @@ public final class Modules {
 		boolean horizontal = m.get("layout").index() == 1;
 		int mode = m.get("durability").index();
 		int count = 0;
+		List<ItemStack> worn = new ArrayList<>();
 		for (EquipmentSlot slot : ARMOR_SLOTS) {
 			if (slot == EquipmentSlot.MAINHAND && !m.get("held").on()) continue;
 			ItemStack stack = mc.player == null ? ItemStack.EMPTY : mc.player.getItemBySlot(slot);
@@ -248,37 +302,51 @@ public final class Modules {
 				case FEET -> Items.DIAMOND_BOOTS;
 				default -> Items.DIAMOND_SWORD;
 			});
-			if (stack.isEmpty()) continue;
-			int x = horizontal ? count * 34 : 0;
-			int y = horizontal ? 0 : count * 18;
-			g.renderItem(stack, horizontal ? x + 9 : 0, y);
-			g.renderItemDecorations(mc.font, stack, horizontal ? x + 9 : 0, y);
+			if (!stack.isEmpty()) worn.add(stack);
+		}
+		count = worn.size();
+		if (count == 0) return null;
+		int width = horizontal ? count * 34 + 4 : mode == 2 ? 24 : 52;
+		int height = horizontal ? (mode == 2 ? 22 : 33) : count * 19 + 4;
+		panel(m, g, 0, 0, width, height);
+		for (int i = 0; i < count; i++) {
+			ItemStack stack = worn.get(i);
+			int x = horizontal ? i * 34 + 11 : 4;
+			int y = horizontal ? 3 : 3 + i * 19;
+			g.renderItem(stack, x, y);
+			g.renderItemDecorations(mc.font, stack, x, y);
 			if (mode != 2 && stack.isDamageableItem()) {
 				int left = stack.getMaxDamage() - stack.getDamageValue();
 				int percent = left * 100 / stack.getMaxDamage();
 				String text = mode == 0 ? String.valueOf(left) : percent + "%";
-				int color = percent > 50 ? 0xFFFFFFFF : percent > 20 ? 0xFFFFFF55 : 0xFFFF5555;
-				if (horizontal) Ui.center(g, text, x + 17, 18, color);
-				else Ui.text(g, text, 20, y + 4, color, true);
+				int color = percent > 50 ? m.get("color").argb() : percent > 20 ? 0xFFFFFF55 : 0xFFFF5555;
+				if (horizontal) Ui.text(g, text, x + 8 - Ui.width(text) / 2, 21, color, m.get("shadow").on());
+				else Ui.text(g, text, 24, y + 4, color, m.get("shadow").on());
 			}
-			count++;
 		}
-		if (count == 0) return null;
-		return horizontal ? new int[] {count * 34, 27} : new int[] {48, count * 18};
+		return new int[] {width, height};
 	}
 
 	private static int[] compass(Module m, GuiGraphics g, boolean preview) {
 		Minecraft mc = Minecraft.getInstance();
 		float yaw = mc.player == null ? 0 : mc.player.getYRot();
-		Ui.round(g, 0, 0, 122, 18, 6, 0x900B0A18);
+		panel(m, g, 0, 0, 150, 24);
 		String[] names = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
-		for (int i = 0; i < 8; i++) {
-			float delta = ((i * 45 - yaw) % 360 + 540) % 360 - 180;
-			if (Math.abs(delta) > 75) continue;
-			Ui.center(g, names[i], 61 + Math.round(delta * 0.7f), 6, i % 2 == 0 ? 0xFFFFFFFF : 0xFFAAAAAA);
+		for (int i = 0; i < 24; i++) {
+			float delta = ((i * 15 - yaw) % 360 + 540) % 360 - 180;
+			if (Math.abs(delta) > 82) continue;
+			float x = 75 + delta * 0.82f;
+			int fade = (int) (255 * Math.min(1, (82 - Math.abs(delta)) / 30));
+			if (fade < 8) continue;
+			if (i % 3 == 0) {
+				Ui.center(g, names[i / 3], Math.round(x), 6, Ui.alpha(i % 6 == 0 ? m.get("color").argb() : 0xFFAAAAAA, fade));
+				Ui.round(g, x - 0.5f, 17, 1, 4, 0, Ui.alpha(0xFFFFFFFF, fade));
+			} else {
+				Ui.round(g, x - 0.25f, 18, 0.5f, 3, 0, Ui.alpha(0xFFAAAAAA, fade));
+			}
 		}
-		Ui.round(g, 60, 1.5f, 2, 4, 1, Ui.accent());
-		return new int[] {122, 18};
+		Ui.round(g, 74.25f, 1, 1.5f, 4, 0.75f, Ui.accent());
+		return new int[] {150, 24};
 	}
 
 	private static int[] target(Module m, GuiGraphics g, boolean preview) {
@@ -289,8 +357,8 @@ public final class Modules {
 		float health = entity == null ? 20 : entity.getHealth();
 		float part = entity == null ? 0.7f : Math.max(0, Math.min(1, health / entity.getMaxHealth()));
 		float shown = Ui.toward("target", part);
-		Ui.round(g, 0, 0, 120, 28, 7, 0xB00B0A18);
-		Ui.text(g, Ui.trim(name, 82), 7, 6, 0xFFFFFFFF, true);
+		panel(m, g, 0, 0, 120, 28);
+		label(m, g, Ui.trim(name, 82), 7, 6);
 		String hp = String.format(Locale.ROOT, "%.1f", health);
 		Ui.text(g, hp, 113 - Ui.width(hp), 6, 0xFFF2CE7E, true);
 		Ui.round(g, 7, 19, 106, 4, 2, Ui.OFF);

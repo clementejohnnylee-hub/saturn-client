@@ -7,6 +7,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class Hud {
+	/** Gap kept between modules and the screen edges. */
+	public static final int MARGIN = 4;
+
 	/** Size of each module the last time it was drawn, used by the editor. */
 	private static final Map<Module, int[]> SIZES = new HashMap<>();
 
@@ -21,7 +24,17 @@ public final class Hud {
 		if (mc.screen instanceof saturn.gui.HudEditorScreen) return;
 		overlays(g, mc);
 		for (Module m : Modules.ALL) {
-			if (m.enabled && m.isHud()) draw(g, m, false);
+			if (!m.isHud()) continue;
+			// Modules slide in from the nearest side when switched on and back out when off.
+			float shown = Ui.toward("show-" + m.id, m.enabled ? 1 : 0);
+			if (shown <= 0.02f) continue;
+			g.pose().pushMatrix();
+			if (shown < 1) {
+				float away = (1 - shown) * (1 - shown);
+				g.pose().translate((m.x < 0.34 ? -60 : m.x > 0.66 ? 60 : 0) * away, m.x >= 0.34 && m.x <= 0.66 ? -40 * away : 0);
+			}
+			draw(g, m, false);
+			g.pose().popMatrix();
 		}
 	}
 
@@ -50,8 +63,8 @@ public final class Hud {
 	public static int[] draw(GuiGraphics g, Module m, boolean preview) {
 		int[] size = SIZES.getOrDefault(m, new int[] {60, 14});
 		float scale = (float) m.scale;
-		int x = (int) Math.round(m.x * Math.max(0, g.guiWidth() - size[0] * scale));
-		int y = (int) Math.round(m.y * Math.max(0, g.guiHeight() - size[1] * scale));
+		int x = MARGIN + (int) Math.round(m.x * Math.max(0, g.guiWidth() - size[0] * scale - MARGIN * 2));
+		int y = MARGIN + (int) Math.round(m.y * Math.max(0, g.guiHeight() - size[1] * scale - MARGIN * 2));
 		g.pose().pushMatrix();
 		g.pose().translate((float) x, (float) y);
 		g.pose().scale(scale, scale);
