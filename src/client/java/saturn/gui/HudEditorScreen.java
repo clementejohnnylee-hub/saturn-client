@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import saturn.Config;
-import saturn.Draw;
+import saturn.Ui;
 import saturn.Hud;
 import saturn.Module;
 import saturn.Modules;
@@ -53,11 +53,11 @@ public final class HudEditorScreen extends Screen {
 			g.fill(width / 2, 0, width / 2 + 1, height, 0x30FFFFFF);
 			g.fill(0, height / 2, width, height / 2 + 1, 0x30FFFFFF);
 		}
-		g.drawCenteredString(font, selected == null ? "Drag to move. Tap a mod to select it." : selected.name, width / 2, barY() - 12, 0xFFFFFFFF);
+		Ui.center(g, selected == null ? "Drag to move. Tap a mod to select it." : selected.name, width / 2, barY() - 12, 0xFFFFFFFF);
 		String[] labels = {"Done", "Smaller", "Bigger", "Disable"};
 		for (int i = 0; i < labels.length; i++) {
-			Draw.round(g, barX() + i * 56, barY(), 52, 16, 0xE0222233);
-			g.drawCenteredString(font, labels[i], barX() + i * 56 + 26, barY() + 4, i > 0 && selected == null ? 0xFF666677 : 0xFFFFFFFF);
+			Ui.round(g, barX() + i * 56, barY(), 52, 16, 8, 0xF01B1834);
+			Ui.center(g, labels[i], barX() + i * 56 + 26, barY() + 4, i > 0 && selected == null ? 0xFF666677 : 0xFFFFFFFF);
 		}
 	}
 

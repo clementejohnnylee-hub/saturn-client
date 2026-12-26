@@ -5,6 +5,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +25,7 @@ import static saturn.Module.Category.VISUAL;
 
 public final class Modules {
 	public static final List<Module> ALL = new ArrayList<>();
+	private static final long STARTED = System.currentTimeMillis();
 
 	public static final Module KEYSTROKES = hud("keystrokes", "Keystrokes", "Shows movement keys and mouse buttons", true, 0, 0.32, Modules::keystrokes)
 			.with(Setting.toggle("mouse", "Mouse buttons", true), Setting.toggle("space", "Space bar", true), Setting.color("pressed", "Pressed colour", 1));
@@ -73,6 +76,34 @@ public final class Modules {
 					Setting.slider("size", "Size", 4, 1, 12, 1), Setting.slider("gap", "Gap", 2, 0, 8, 1), Setting.slider("thickness", "Thickness", 1, 1, 4, 1),
 					Setting.toggle("dot", "Centre dot", false), Setting.toggle("outline", "Outline", true));
 
+	public static final Module SESSION = text("session", "Session Time", "Time since the game started", false, 0.75, 0.08, m -> {
+		long s = (System.currentTimeMillis() - STARTED) / 1000;
+		return List.of(String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60));
+	});
+	public static final Module ANGLE = text("angle", "View Angle", "Yaw and pitch", false, 0.3, 0.72, m -> {
+		LocalPlayer p = Minecraft.getInstance().player;
+		return List.of(String.format(Locale.ROOT, "Yaw %.1f  Pitch %.1f", p == null ? 0 : Mth.wrapDegrees(p.getYRot()), p == null ? 0 : p.getXRot()));
+	});
+	public static final Module ENTITIES = text("entities", "Entity Count", "Entities loaded around you", false, 0.7, 0.72, m -> {
+		var level = Minecraft.getInstance().level;
+		int count = 0;
+		if (level != null) for (var ignored : level.entitiesForRendering()) count++;
+		return List.of("Entities " + count);
+	});
+	public static final Module HELD = text("held", "Held Item", "Name and amount", false, 0.5, 0.78, m -> {
+		LocalPlayer p = Minecraft.getInstance().player;
+		ItemStack held = p == null ? ItemStack.EMPTY : p.getMainHandItem();
+		return held.isEmpty() ? List.of() : List.of(held.getHoverName().getString() + " x" + held.getCount());
+	});
+	public static final Module DEATH = text("death", "Death Coords", "Where you last died", false, 0.3, 0.8, m -> List.of("Died at " + Stats.lastDeath()));
+	public static final Module TARGET = hud("target", "Target HUD", "Health of what you aim at", true, 0.5, 0.33, Modules::target);
+
+	public static final Module HIT_MARKER = plain("hitmarker", "Hit Marker", "Flash when you attack", PVP, true);
+	public static final Module LOW_HEALTH = plain("lowhealth", "Low Health Glow", "Red edges at low health", PVP, true);
+	public static final Module TOOL_WARNING = plain("toolwarning", "Low Tool Warning", "Warns before it breaks", PVP, true);
+	public static final Module SPARKS = plain("sparks", "Hit Sparks", "Extra hit particles", VISUAL, false);
+	public static final Module TRAIL = plain("trail", "Saturn Trail", "Stars behind you", VISUAL, false);
+
 	private interface Lines {
 		List<String> get(Module module);
 	}
@@ -103,17 +134,16 @@ public final class Modules {
 	}
 
 	private static int[] drawLines(Module m, GuiGraphics g, List<String> lines) {
-		var font = Minecraft.getInstance().font;
 		boolean brackets = m.get("brackets").on();
 		int width = 40;
-		for (String s : lines) width = Math.max(width, font.width(brackets ? "[" + s + "]" : s));
+		for (String s : lines) width = Math.max(width, Ui.width(brackets ? "[" + s + "]" : s));
 		width += 8;
 		int height = lines.size() * 10 + 4;
-		if (m.get("background").on()) Draw.round(g, 0, 0, width, height, m.get("opacity").index() << 24);
+		if (m.get("background").on()) Ui.round(g, 0, 0, width, height, 4, m.get("opacity").index() << 24 | 0x0B0A18);
 		int y = 3;
 		for (String s : lines) {
 			String shown = brackets ? "[" + s + "]" : s;
-			g.drawString(font, shown, (width - font.width(shown)) / 2, y, m.get("color").argb(), m.get("shadow").on());
+			Ui.text(g, shown, (width - Ui.width(shown)) / 2, y, m.get("color").argb(), m.get("shadow").on());
 			y += 10;
 		}
 		return new int[] {width, height};
@@ -188,15 +218,17 @@ public final class Modules {
 			y += 22;
 		}
 		if (m.get("space").on()) {
-			key(g, o.keyJump.isDown(), "-----", 0, y, 64, pressed);
+			key(g, o.keyJump.isDown(), "", 0, y, 64, pressed);
 			y += 22;
 		}
 		return new int[] {64, y - 2};
 	}
 
 	private static void key(GuiGraphics g, boolean down, String label, int x, int y, int width, int pressed) {
-		Draw.round(g, x, y, width, 20, down ? pressed : 0x80000000);
-		g.drawCenteredString(Minecraft.getInstance().font, label, x + width / 2, y + 6, 0xFFFFFFFF);
+		float press = Ui.toward("key" + x + "," + y, down ? 1 : 0);
+		Ui.round(g, x, y, width, 20, 5, Ui.mix(0x900B0A18, pressed, press));
+		if (label.isEmpty()) Ui.round(g, x + 18, y + 9, width - 36, 2, 1, 0xFFFFFFFF);
+		else Ui.center(g, label, x + width / 2, y + 6, 0xFFFFFFFF);
 	}
 
 	private static final EquipmentSlot[] ARMOR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
@@ -226,8 +258,8 @@ public final class Modules {
 				int percent = left * 100 / stack.getMaxDamage();
 				String text = mode == 0 ? String.valueOf(left) : percent + "%";
 				int color = percent > 50 ? 0xFFFFFFFF : percent > 20 ? 0xFFFFFF55 : 0xFFFF5555;
-				if (horizontal) g.drawCenteredString(mc.font, text, x + 17, 18, color);
-				else g.drawString(mc.font, text, 20, y + 4, color, true);
+				if (horizontal) Ui.center(g, text, x + 17, 18, color);
+				else Ui.text(g, text, 20, y + 4, color, true);
 			}
 			count++;
 		}
@@ -237,17 +269,33 @@ public final class Modules {
 
 	private static int[] compass(Module m, GuiGraphics g, boolean preview) {
 		Minecraft mc = Minecraft.getInstance();
-		var font = mc.font;
 		float yaw = mc.player == null ? 0 : mc.player.getYRot();
-		Draw.round(g, 0, 0, 122, 18, 0x70000000);
+		Ui.round(g, 0, 0, 122, 18, 6, 0x900B0A18);
 		String[] names = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
 		for (int i = 0; i < 8; i++) {
 			float delta = ((i * 45 - yaw) % 360 + 540) % 360 - 180;
 			if (Math.abs(delta) > 75) continue;
-			g.drawCenteredString(font, names[i], 61 + Math.round(delta * 0.7f), 7, i % 2 == 0 ? 0xFFFFFFFF : 0xFFAAAAAA);
+			Ui.center(g, names[i], 61 + Math.round(delta * 0.7f), 6, i % 2 == 0 ? 0xFFFFFFFF : 0xFFAAAAAA);
 		}
-		g.fill(60, 1, 62, 5, 0xFFE8C476);
+		Ui.round(g, 60, 1.5f, 2, 4, 1, Ui.accent());
 		return new int[] {122, 18};
+	}
+
+	private static int[] target(Module m, GuiGraphics g, boolean preview) {
+		Minecraft mc = Minecraft.getInstance();
+		LivingEntity entity = mc.crosshairPickEntity instanceof LivingEntity living && !living.isInvisible() ? living : null;
+		if (entity == null && !preview) return null;
+		String name = entity == null ? "Target" : entity.getName().getString();
+		float health = entity == null ? 20 : entity.getHealth();
+		float part = entity == null ? 0.7f : Math.max(0, Math.min(1, health / entity.getMaxHealth()));
+		float shown = Ui.toward("target", part);
+		Ui.round(g, 0, 0, 120, 28, 7, 0xB00B0A18);
+		Ui.text(g, Ui.trim(name, 82), 7, 6, 0xFFFFFFFF, true);
+		String hp = String.format(Locale.ROOT, "%.1f", health);
+		Ui.text(g, hp, 113 - Ui.width(hp), 6, 0xFFF2CE7E, true);
+		Ui.round(g, 7, 19, 106, 4, 2, Ui.OFF);
+		Ui.round(g, 7, 19, Math.max(4, 106 * shown), 4, 2, Ui.mix(0xFFE0405A, 0xFF5CD68A, shown));
+		return new int[] {120, 28};
 	}
 
 	private Modules() {

@@ -1,6 +1,7 @@
 package saturn;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -36,6 +37,17 @@ public final class Stats {
 		while (!times.isEmpty() && now - times.peek() > 1000) times.poll();
 	}
 
+	private static long lastHit;
+	private static String lastDeath = "-";
+
+	static String lastDeath() {
+		return lastDeath;
+	}
+
+	static long sinceHit() {
+		return System.currentTimeMillis() - lastHit;
+	}
+
 	static void attack(Entity entity) {
 		var player = Minecraft.getInstance().player;
 		if (player == null || !(entity instanceof LivingEntity)) return;
@@ -47,6 +59,13 @@ public final class Stats {
 		reach = Math.sqrt(dx * dx + dy * dy + dz * dz);
 		target = entity;
 		pendingTicks = 10;
+		lastHit = System.currentTimeMillis();
+		if (Modules.SPARKS.enabled && Minecraft.getInstance().level != null) {
+			for (int i = 0; i < 8; i++) {
+				Minecraft.getInstance().level.addParticle(ParticleTypes.ENCHANTED_HIT, entity.getX(), entity.getY(0.6), entity.getZ(),
+						(Math.random() - 0.5) * 0.8, Math.random() * 0.4, (Math.random() - 0.5) * 0.8);
+			}
+		}
 	}
 
 	static void tick(Minecraft mc) {
@@ -59,6 +78,10 @@ public final class Stats {
 			return;
 		}
 		Vec3 pos = player.position();
+		if (player.isDeadOrDying()) lastDeath = player.getBlockX() + " " + player.getBlockY() + " " + player.getBlockZ();
+		if (Modules.TRAIL.enabled && mc.level != null && player.tickCount % 3 == 0 && lastPos != null && lastPos.distanceToSqr(pos) > 0.001) {
+			mc.level.addParticle(ParticleTypes.END_ROD, pos.x, pos.y + 0.1, pos.z, 0, 0.01, 0);
+		}
 		if (lastPos != null) speed = Math.hypot(pos.x - lastPos.x, pos.z - lastPos.z) * 20;
 		lastPos = pos;
 		// A hit counts once the target actually shows damage.

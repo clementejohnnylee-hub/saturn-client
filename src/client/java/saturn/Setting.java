@@ -71,7 +71,7 @@ public final class Setting {
 		int i = index();
 		if (i >= COLORS.length) {
 			float hue = (System.currentTimeMillis() % 4000) / 4000f;
-			return 0xFF000000 | java.awt.Color.HSBtoRGB(hue, 0.7f, 1f);
+			return 0xFF000000 | net.minecraft.util.Mth.hsvToRgb(hue, 0.7f, 1f);
 		}
 		return 0xFF000000 | COLORS[i];
 	}

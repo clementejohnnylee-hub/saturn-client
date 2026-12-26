@@ -1,0 +1,4 @@
+{ "providers": [
+	{ "type": "ttf", "file": "saturn:poppins.ttf", "size": 8.5, "oversample": 2.0, "shift": [0.0, 0.5] },
+	{ "type": "reference", "id": "minecraft:default" }
+] }

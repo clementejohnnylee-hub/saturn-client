@@ -24,7 +24,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import org.lwjgl.glfw.GLFW;
-import saturn.gui.ModMenuScreen;
+import saturn.gui.MenuScreen;
+import saturn.gui.TitleMenuScreen;
 
 public class SaturnClient implements ClientModInitializer {
 	private static KeyMapping menuKey;
@@ -63,15 +64,15 @@ public class SaturnClient implements ClientModInitializer {
 
 		// Touch players have no Right Shift key, so the menu is also a button.
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-			if (screen instanceof PauseScreen || screen instanceof TitleScreen) {
-				Screens.getButtons(screen).add(Button.builder(Component.literal("Saturn"), b -> client.setScreen(new ModMenuScreen(screen)))
+			if (screen instanceof PauseScreen || screen instanceof TitleScreen && !Config.customTitle) {
+				Screens.getButtons(screen).add(Button.builder(Component.literal("Saturn"), b -> client.setScreen(new MenuScreen(screen)))
 						.bounds(width - 64, 4, 60, 20).build());
 			}
 		});
 
 		DebugScreenEntry entry = (lines, level, clientChunk, serverChunk) -> {
 			long on = Modules.ALL.stream().filter(m -> m.enabled).count();
-			lines.addLine("Saturn Client 2.0: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
+			lines.addLine("Saturn Client 2.2: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
 		};
 		Identifier info = Identifier.fromNamespaceAndPath("saturn", "info");
 		DebugScreenEntries.register(info, entry);
@@ -88,8 +89,9 @@ public class SaturnClient implements ClientModInitializer {
 	}
 
 	private static void tick(Minecraft mc) {
+		if (Config.customTitle && mc.screen != null && mc.screen.getClass() == TitleScreen.class) mc.setScreen(new TitleMenuScreen());
 		while (menuKey.consumeClick()) {
-			if (mc.screen == null) mc.setScreen(new ModMenuScreen(null));
+			if (mc.screen == null) mc.setScreen(new MenuScreen(null));
 		}
 		Stats.tick(mc);
 

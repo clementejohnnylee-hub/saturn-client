@@ -12,7 +12,8 @@ import saturn.Hud;
 import saturn.Module;
 import saturn.Modules;
 import saturn.Stats;
-import saturn.gui.ModMenuScreen;
+import saturn.gui.MenuScreen;
+import saturn.gui.SaturnScreen;
 
 import java.util.function.Predicate;
 
@@ -32,6 +33,7 @@ final class Interactions {
 		context.runOnClient(mc -> {
 			Modules.ALL.forEach(Module::reset);
 			Cosmetics.select(0);
+			saturn.Ui.accent = 0;
 		});
 		context.waitTicks(10);
 		context.takeScreenshot("hud-defaults");
@@ -39,14 +41,14 @@ final class Interactions {
 		// Menu key, enable button, search.
 		input.pressKey(GLFW.GLFW_KEY_RIGHT_SHIFT);
 		context.waitTicks(20);
-		check("Right Shift opens the menu", mc -> mc.screen instanceof ModMenuScreen);
-		clickPanel(46, 84);
-		check("button disables keystrokes", mc -> !Modules.KEYSTROKES.enabled);
-		clickPanel(46, 84);
-		check("button enables keystrokes", mc -> Modules.KEYSTROKES.enabled);
+		check("Right Shift opens the menu", mc -> mc.screen instanceof MenuScreen);
+		click(context, "mod:keystrokes");
+		check("card disables keystrokes", mc -> !Modules.KEYSTROKES.enabled);
+		click(context, "mod:keystrokes");
+		check("card enables keystrokes", mc -> Modules.KEYSTROKES.enabled);
 		input.typeChars("fullb");
 		context.waitTicks(5);
-		clickPanel(60, 84);
+		click(context, "mod:fullbright");
 		check("search then enable fullbright", mc -> Modules.FULLBRIGHT.enabled);
 		context.setScreen(() -> null);
 		context.waitTicks(10);
@@ -88,14 +90,32 @@ final class Interactions {
 		context.takeScreenshot("combat");
 
 		// Toggle sprint changes the vanilla option.
-		context.setScreen(() -> new ModMenuScreen(null));
+		context.setScreen(() -> new MenuScreen(null));
 		context.waitTicks(20);
 		input.typeChars("toggle sprint");
 		context.waitTicks(5);
-		clickPanel(46, 84);
+		click(context, "mod:sprint");
 		check("toggle sprint sets the game option", mc -> mc.options.toggleSprint().get());
-		clickPanel(46, 84);
+		click(context, "mod:sprint");
 		check("turning it off restores hold to sprint", mc -> !mc.options.toggleSprint().get());
+
+		// Sections, capes, theme and settings controls.
+		context.setScreen(() -> new MenuScreen(null));
+		context.waitTicks(20);
+		click(context, "Capes");
+		click(context, "cape:Nebula");
+		check("tapping a cape wears it", mc -> Cosmetics.selected() == 2);
+		click(context, "Style");
+		int accent = saturn.Ui.accent;
+		click(context, "Theme: " + saturn.Ui.ACCENT_NAMES[accent]);
+		check("theme button changes colour", mc -> saturn.Ui.accent != accent);
+		click(context, "Boost");
+		click(context, "boost:Turbo");
+		check("boost preset changes render distance", mc -> mc.options.renderDistance().get() == 6);
+		click(context, "All");
+		click(context, "set:keystrokes");
+		click(context, "mouse");
+		check("settings switch works", mc -> !Modules.KEYSTROKES.get("mouse").on());
 
 		// HUD editor: move and resize by dragging.
 		context.setScreen(() -> null);
@@ -125,19 +145,23 @@ final class Interactions {
 
 		context.runOnClient(mc -> {
 			Modules.ALL.forEach(Module::reset);
+			saturn.Ui.accent = 0;
 			Config.save();
 		});
 	}
 
-	/** Clicks a point given in the coordinates of the menu panel. */
-	private void clickPanel(int x, int y) {
+	/** Clicks a button of the open Saturn screen. */
+	static void click(ClientGameTestContext context, String id) {
+		context.waitTicks(3);
 		double[] point = context.computeOnClient(mc -> {
-			int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
-			float fit = Math.min(1, Math.min((w - 8f) / 360, (h - 8f) / 220));
-			return new double[] {(w - 360 * fit) / 2 + x * fit, (h - 220 * fit) / 2 + y * fit};
+			double[] p = ((SaturnScreen) mc.screen).centre(id);
+			if (p == null) throw new AssertionError("Not on screen: " + id);
+			double scale = mc.getWindow().getGuiScale();
+			return new double[] {p[0] * scale, p[1] * scale};
 		});
-		cursor(point[0], point[1]);
-		input.pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().setCursorPos(point[0], point[1]);
+		context.waitTicks(2);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		context.waitTicks(5);
 	}
 

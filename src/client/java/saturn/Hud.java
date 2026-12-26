@@ -19,8 +19,30 @@ public final class Hud {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.options.hideGui || mc.debugEntries.isOverlayVisible()) return;
 		if (mc.screen instanceof saturn.gui.HudEditorScreen) return;
+		overlays(g, mc);
 		for (Module m : Modules.ALL) {
 			if (m.enabled && m.isHud()) draw(g, m, false);
+		}
+	}
+
+	private static void overlays(GuiGraphics g, Minecraft mc) {
+		int w = g.guiWidth(), h = g.guiHeight();
+		if (Modules.LOW_HEALTH.enabled && !mc.player.isCreative() && !mc.player.isSpectator() && mc.player.getHealth() <= 6) {
+			int red = Ui.alpha(0xE02040, 90 + (int) (50 * Math.sin(System.currentTimeMillis() / 200.0)));
+			g.fillGradient(0, 0, w, h / 5, red, 0x00E02040);
+			g.fillGradient(0, h - h / 5, w, h, 0x00E02040, red);
+		}
+		if (Modules.HIT_MARKER.enabled && Stats.sinceHit() < 180) {
+			int color = Ui.alpha(0xFFFFFF, 255 - (int) Stats.sinceHit());
+			for (float i = 4; i < 7.5f; i += 0.5f) {
+				for (int sx : new int[] {-1, 1}) {
+					for (int sy : new int[] {-1, 1}) Ui.dot(g, w / 2f + sx * i, h / 2f + sy * i, 0.6f, color);
+				}
+			}
+		}
+		var tool = mc.player.getMainHandItem();
+		if (Modules.TOOL_WARNING.enabled && tool.isDamageableItem() && tool.getMaxDamage() - tool.getDamageValue() <= tool.getMaxDamage() / 10) {
+			Ui.center(g, "Your item is about to break!", w / 2, h / 2 + 20, 0xFFFF6070);
 		}
 	}
 
@@ -47,7 +69,7 @@ public final class Hud {
 		if (m.get("outline").on()) {
 			for (int dx = -1; dx <= 1; dx++) {
 				for (int dy = -1; dy <= 1; dy++) {
-					if (dx != 0 || dy != 0) shape(g, m, dx, dy, 0xC0000000);
+					if (dx != 0 && dy == 0 || dx == 0 && dy != 0) shape(g, m, dx, dy, 0xFF101018);
 				}
 			}
 		}
@@ -57,44 +79,43 @@ public final class Hud {
 
 	/** The crosshair centred on 0,0; also used for the settings preview. */
 	public static void shape(GuiGraphics g, Module m, int ox, int oy, int color) {
-		int size = m.get("size").index();
-		int gap = m.get("gap").index();
-		int t = m.get("thickness").index();
-		int a = -(t / 2);
-		int b = a + t;
+		float size = m.get("size").index();
+		float gap = m.get("gap").index();
+		float t = m.get("thickness").index();
+		float a = -(t / 2);
+		float round = Math.min(t / 2, 1);
 		switch (m.get("style").index()) {
 			case 0 -> {
-				g.fill(ox - gap - size, oy + a, ox - gap, oy + b, color);
-				g.fill(ox + gap + 1, oy + a, ox + gap + 1 + size, oy + b, color);
-				g.fill(ox + a, oy - gap - size, ox + b, oy - gap, color);
-				g.fill(ox + a, oy + gap + 1, ox + b, oy + gap + 1 + size, color);
+				Ui.round(g, ox - gap - size, oy + a, size, t, round, color);
+				Ui.round(g, ox + gap, oy + a, size, t, round, color);
+				Ui.round(g, ox + a, oy - gap - size, t, size, round, color);
+				Ui.round(g, ox + a, oy + gap, t, size, round, color);
 			}
-			case 1 -> g.fill(ox - size / 2, oy - size / 2, ox - size / 2 + Math.max(1, size), oy - size / 2 + Math.max(1, size), color);
+			case 1 -> Ui.dot(g, ox, oy, Math.max(1, size / 2), color);
 			case 2 -> {
-				int r = size + gap;
-				for (int i = 0; i < 48; i++) {
-					double angle = i * Math.PI / 24;
-					int px = ox + (int) Math.round(Math.cos(angle) * r);
-					int py = oy + (int) Math.round(Math.sin(angle) * r);
-					g.fill(px + a, py + a, px + b, py + b, color);
+				float r = size + gap;
+				int steps = (int) (r * 10);
+				// Solid dots along the circle; translucent ones would add up unevenly.
+				for (int i = 0; i < steps; i++) {
+					double angle = i * Math.PI * 2 / steps;
+					Ui.dot(g, ox + (float) Math.cos(angle) * r, oy + (float) Math.sin(angle) * r, t / 2, color);
 				}
 			}
 			case 3 -> {
-				g.fill(ox - 1, oy - 1, ox + 1, oy + 1, color);
-				for (int i = -size - 1; i <= size; i++) {
-					if (i >= -2 && i <= 1) continue;
-					int dy = Math.floorDiv(-i, 3);
-					g.fill(ox + i, oy + dy + a, ox + i + 1, oy + dy + b, color);
+				Ui.dot(g, ox, oy, 1.2f, color);
+				for (float i = -size - 1; i <= size + 1; i += 0.4f) {
+					if (Math.abs(i) < 2.5f) continue;
+					Ui.dot(g, ox + i, oy - i / 3, t / 2, color);
 				}
 			}
 			default -> {
-				int r = size + gap;
-				g.fill(ox - r, oy - r, ox + r + 1, oy - r + t, color);
-				g.fill(ox - r, oy + r + 1 - t, ox + r + 1, oy + r + 1, color);
-				g.fill(ox - r, oy - r + t, ox - r + t, oy + r + 1 - t, color);
-				g.fill(ox + r + 1 - t, oy - r + t, ox + r + 1, oy + r + 1 - t, color);
+				float r = size + gap;
+				Ui.round(g, ox - r, oy - r, r * 2, t, round, color);
+				Ui.round(g, ox - r, oy + r - t, r * 2, t, round, color);
+				Ui.round(g, ox - r, oy - r + t, t, r * 2 - t * 2, 0, color);
+				Ui.round(g, ox + r - t, oy - r + t, t, r * 2 - t * 2, 0, color);
 			}
 		}
-		if (m.get("dot").on()) g.fill(ox, oy, ox + 1, oy + 1, color);
+		if (m.get("dot").on()) Ui.dot(g, ox, oy, 0.8f, color);
 	}
 }
