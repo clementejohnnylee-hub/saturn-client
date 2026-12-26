@@ -4,6 +4,9 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -47,6 +50,20 @@ final class Hud {
 
 		int sw = g.guiWidth();
 		int sh = g.guiHeight();
+		if (Feature.HIT_MARKER.enabled && Combat.sinceHit() < 150) {
+			for (int i = 4; i < 8; i++) {
+				for (int dx : new int[] {-i, i}) {
+					for (int dy : new int[] {-i, i}) {
+						g.fill(sw / 2 + dx, sh / 2 + dy, sw / 2 + dx + 1, sh / 2 + dy + 1, WHITE);
+					}
+				}
+			}
+		}
+		ItemStack tool = mc.player.getMainHandItem();
+		if (Feature.DURABILITY.enabled && tool.isDamageableItem()
+				&& tool.getMaxDamage() - tool.getDamageValue() <= tool.getMaxDamage() / 10) {
+			g.drawCenteredString(mc.font, "Your item is about to break!", sw / 2, sh / 2 + 20, 0xFFFF6070);
+		}
 		if (Feature.LOW_HEALTH.enabled) lowHealth(g, mc, sw, sh);
 		if (Feature.COMPASS.enabled) compass(g, mc, Widget.COMPASS.left(sw), Widget.COMPASS.top(sh));
 		if (Feature.TARGET.enabled) target(g, mc, Widget.TARGET.left(sw), Widget.TARGET.top(sh));
@@ -173,6 +190,25 @@ final class Hud {
 			double speed = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo) * 20;
 			y = line(g, String.format("Speed: %.1f b/s", speed), x, y);
 		}
+		BlockPos pos = mc.player.blockPosition();
+		if (Feature.BIOME.enabled) {
+			y = line(g, "Biome: " + mc.level.getBiome(pos).unwrapKey()
+					.map(key -> key.identifier().getPath().replace('_', ' ')).orElse("unknown"), x, y);
+		}
+		if (Feature.LIGHT.enabled) y = line(g, "Block light: " + mc.level.getBrightness(LightLayer.BLOCK, pos), x, y);
+		if (Feature.ANGLE.enabled) {
+			y = line(g, String.format("Yaw %.1f  Pitch %.1f", Mth.wrapDegrees(mc.player.getYRot()), mc.player.getXRot()), x, y);
+		}
+		if (Feature.ENTITIES.enabled) {
+			int count = 0;
+			for (var ignored : mc.level.entitiesForRendering()) count++;
+			y = line(g, "Entities: " + count, x, y);
+		}
+		ItemStack held = mc.player.getMainHandItem();
+		if (Feature.HELD.enabled && !held.isEmpty()) {
+			y = line(g, held.getHoverName().getString() + " x" + held.getCount(), x, y);
+		}
+		if (Feature.REACH.enabled && Combat.reach() > 0) y = line(g, String.format("Reach: %.2f", Combat.reach()), x, y);
 		if (Feature.DEATH.enabled && SaturnClient.lastDeath != null) line(g, "Died at " + SaturnClient.lastDeath, x, y);
 	}
 
