@@ -1,105 +1,95 @@
 package saturn;
 
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ItemStack;
 
-import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.Map;
 
-final class Hud {
-	private static final int WHITE = 0xFFFFFFFF;
-	private static final int GOLD = 0xFFE8C476;
-	private static final Clicks LEFT = new Clicks();
-	private static final Clicks RIGHT = new Clicks();
-
-	/** Counts presses seen in the last second. */
-	private static final class Clicks {
-		private final ArrayDeque<Long> times = new ArrayDeque<>();
-		private boolean wasDown;
-
-		int update(boolean down) {
-			long now = System.currentTimeMillis();
-			if (down && !wasDown) times.add(now);
-			wasDown = down;
-			while (!times.isEmpty() && now - times.peek() > 1000) times.poll();
-			return times.size();
-		}
-	}
+public final class Hud {
+	/** Size of each module the last time it was drawn, used by the editor. */
+	private static final Map<Module, int[]> SIZES = new HashMap<>();
 
 	static void render(GuiGraphics g) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null || mc.options.hideGui) return;
-		int left = LEFT.update(mc.options.keyAttack.isDown());
-		int right = RIGHT.update(mc.options.keyUse.isDown());
-
-		int y = 4;
-		if (Feature.INFO.enabled) {
-			PlayerInfo info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID());
-			int ping = info == null ? 0 : info.getLatency();
-			y = line(g, "FPS: " + mc.getFps() + "  Ping: " + ping + " ms", y);
-			y = line(g, "XYZ: " + mc.player.getBlockX() + " " + mc.player.getBlockY() + " " + mc.player.getBlockZ(), y);
-		}
-		if (Feature.KEYSTROKES.enabled) {
-			int top = y + 4;
-			key(g, mc.options.keyUp, "W", 26, top, 20);
-			key(g, mc.options.keyLeft, "A", 4, top + 22, 20);
-			key(g, mc.options.keyDown, "S", 26, top + 22, 20);
-			key(g, mc.options.keyRight, "D", 48, top + 22, 20);
-			key(g, mc.options.keyAttack, left + " CPS", 4, top + 44, 31);
-			key(g, mc.options.keyUse, right + " CPS", 37, top + 44, 31);
-			key(g, mc.options.keyJump, "SPACE", 4, top + 66, 64);
-			y = top + 90;
-		}
-		if (Feature.POTIONS.enabled) {
-			for (MobEffectInstance effect : mc.player.getActiveEffects()) {
-				if (SaturnClient.isFullbrightEffect(effect)) continue;
-				String name = effect.getEffect().value().getDisplayName().getString();
-				String time = effect.isInfiniteDuration() ? "--"
-						: String.format("%d:%02d", effect.getDuration() / 1200, effect.getDuration() / 20 % 60);
-				y = line(g, name + " " + (effect.getAmplifier() + 1) + "  " + time, y);
-			}
-		}
-		if (Feature.ARMOR.enabled) {
-			EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
-			int x = g.guiWidth() - 20;
-			int itemY = g.guiHeight() / 2 - 45;
-			for (EquipmentSlot slot : slots) {
-				ItemStack stack = mc.player.getItemBySlot(slot);
-				if (!stack.isEmpty()) {
-					g.renderItem(stack, x, itemY);
-					g.renderItemDecorations(mc.font, stack, x, itemY);
-					if (stack.isDamageableItem()) {
-						String uses = String.valueOf(stack.getMaxDamage() - stack.getDamageValue());
-						g.drawString(mc.font, uses, x - mc.font.width(uses) - 3, itemY + 4, WHITE, true);
-					}
-				}
-				itemY += 18;
-			}
+		if (mc.player == null || mc.options.hideGui || mc.debugEntries.isOverlayVisible()) return;
+		if (mc.screen instanceof saturn.gui.HudEditorScreen) return;
+		for (Module m : Modules.ALL) {
+			if (m.enabled && m.isHud()) draw(g, m, false);
 		}
 	}
 
-	/** A dot with a tilted ring, like Saturn. */
+	/** Draws one module and returns its on-screen box {x, y, width, height}, or null if it drew nothing. */
+	public static int[] draw(GuiGraphics g, Module m, boolean preview) {
+		int[] size = SIZES.getOrDefault(m, new int[] {60, 14});
+		float scale = (float) m.scale;
+		int x = (int) Math.round(m.x * Math.max(0, g.guiWidth() - size[0] * scale));
+		int y = (int) Math.round(m.y * Math.max(0, g.guiHeight() - size[1] * scale));
+		g.pose().pushMatrix();
+		g.pose().translate((float) x, (float) y);
+		g.pose().scale(scale, scale);
+		int[] drawn = m.paint(g, preview);
+		g.pose().popMatrix();
+		if (drawn == null) return null;
+		SIZES.put(m, drawn);
+		return new int[] {x, y, Math.round(drawn[0] * scale), Math.round(drawn[1] * scale)};
+	}
+
 	static void crosshair(GuiGraphics g) {
-		int x = g.guiWidth() / 2;
-		int y = g.guiHeight() / 2;
-		g.fill(x - 1, y - 1, x + 1, y + 1, WHITE);
-		for (int i = -5; i <= 4; i++) {
-			int dy = Math.floorDiv(-i, 3);
-			if (i < -2 || i > 1) g.fill(x + i, y + dy, x + i + 1, y + dy + 1, GOLD);
+		Module m = Modules.CROSSHAIR;
+		g.pose().pushMatrix();
+		g.pose().translate(g.guiWidth() / 2f, g.guiHeight() / 2f);
+		if (m.get("outline").on()) {
+			for (int dx = -1; dx <= 1; dx++) {
+				for (int dy = -1; dy <= 1; dy++) {
+					if (dx != 0 || dy != 0) shape(g, m, dx, dy, 0xC0000000);
+				}
+			}
 		}
+		shape(g, m, 0, 0, m.get("color").argb());
+		g.pose().popMatrix();
 	}
 
-	private static int line(GuiGraphics g, String text, int y) {
-		g.drawString(Minecraft.getInstance().font, text, 4, y, WHITE, true);
-		return y + 10;
-	}
-
-	private static void key(GuiGraphics g, KeyMapping key, String label, int x, int y, int width) {
-		g.fill(x, y, x + width, y + 20, key.isDown() ? 0xC0E8C476 : 0x80000000);
-		g.drawCenteredString(Minecraft.getInstance().font, label, x + width / 2, y + 6, WHITE);
+	/** The crosshair centred on 0,0; also used for the settings preview. */
+	public static void shape(GuiGraphics g, Module m, int ox, int oy, int color) {
+		int size = m.get("size").index();
+		int gap = m.get("gap").index();
+		int t = m.get("thickness").index();
+		int a = -(t / 2);
+		int b = a + t;
+		switch (m.get("style").index()) {
+			case 0 -> {
+				g.fill(ox - gap - size, oy + a, ox - gap, oy + b, color);
+				g.fill(ox + gap + 1, oy + a, ox + gap + 1 + size, oy + b, color);
+				g.fill(ox + a, oy - gap - size, ox + b, oy - gap, color);
+				g.fill(ox + a, oy + gap + 1, ox + b, oy + gap + 1 + size, color);
+			}
+			case 1 -> g.fill(ox - size / 2, oy - size / 2, ox - size / 2 + Math.max(1, size), oy - size / 2 + Math.max(1, size), color);
+			case 2 -> {
+				int r = size + gap;
+				for (int i = 0; i < 48; i++) {
+					double angle = i * Math.PI / 24;
+					int px = ox + (int) Math.round(Math.cos(angle) * r);
+					int py = oy + (int) Math.round(Math.sin(angle) * r);
+					g.fill(px + a, py + a, px + b, py + b, color);
+				}
+			}
+			case 3 -> {
+				g.fill(ox - 1, oy - 1, ox + 1, oy + 1, color);
+				for (int i = -size - 1; i <= size; i++) {
+					if (i >= -2 && i <= 1) continue;
+					int dy = Math.floorDiv(-i, 3);
+					g.fill(ox + i, oy + dy + a, ox + i + 1, oy + dy + b, color);
+				}
+			}
+			default -> {
+				int r = size + gap;
+				g.fill(ox - r, oy - r, ox + r + 1, oy - r + t, color);
+				g.fill(ox - r, oy + r + 1 - t, ox + r + 1, oy + r + 1, color);
+				g.fill(ox - r, oy - r + t, ox - r + t, oy + r + 1 - t, color);
+				g.fill(ox + r + 1 - t, oy - r + t, ox + r + 1, oy + r + 1 - t, color);
+			}
+		}
+		if (m.get("dot").on()) g.fill(ox, oy, ox + 1, oy + 1, color);
 	}
 }

@@ -2,52 +2,106 @@ package saturn;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+import net.minecraft.client.gui.components.debug.DebugScreenEntry;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import org.lwjgl.glfw.GLFW;
+import saturn.gui.ModMenuScreen;
 
 public class SaturnClient implements ClientModInitializer {
 	private static KeyMapping menuKey;
 	private static KeyMapping zoomKey;
 	private static MobEffectInstance fullbright;
+	private static double zoomLevel = 4;
+	private static float zoomNow = 1;
+	private static long lastFrame;
+	private static boolean cinematicApplied;
+	private static boolean cinematicBefore;
 
 	@Override
 	public void onInitializeClient() {
+		Modules.init();
 		Config.load();
+		zoomLevel = Modules.ZOOM.get("amount").get();
 
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("saturn", "main"));
-		menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-				"key.saturn.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
-		zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-				"key.saturn.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
+		menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.saturn.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
+		zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.saturn.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
 
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("saturn", "hud"), (graphics, delta) -> Hud.render(graphics));
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (graphics, delta) -> {
-			if (Feature.CROSSHAIR.enabled && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+			Minecraft mc = Minecraft.getInstance();
+			if (Modules.CROSSHAIR.enabled && mc.options.getCameraType().isFirstPerson() && !mc.debugEntries.isOverlayVisible()) {
 				Hud.crosshair(graphics);
 			} else {
 				vanilla.render(graphics, delta);
 			}
 		});
 
+		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (level.isClientSide()) Stats.attack(entity);
+			return InteractionResult.PASS;
+		});
+
+		// Touch players have no Right Shift key, so the menu is also a button.
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (screen instanceof PauseScreen || screen instanceof TitleScreen) {
+				Screens.getButtons(screen).add(Button.builder(Component.literal("Saturn"), b -> client.setScreen(new ModMenuScreen(screen)))
+						.bounds(width - 64, 4, 60, 20).build());
+			}
+		});
+
+		DebugScreenEntry entry = (lines, level, clientChunk, serverChunk) -> {
+			long on = Modules.ALL.stream().filter(m -> m.enabled).count();
+			lines.addLine("Saturn Client 2.0: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
+		};
+		DebugScreenEntries.register(Identifier.fromNamespaceAndPath("saturn", "info"), entry);
+
 		ClientTickEvents.END_CLIENT_TICK.register(SaturnClient::tick);
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Config.save());
 	}
 
 	private static void tick(Minecraft mc) {
 		while (menuKey.consumeClick()) {
-			if (mc.screen == null) mc.setScreen(new MenuScreen());
+			if (mc.screen == null) mc.setScreen(new ModMenuScreen(null));
 		}
-		if (mc.player == null) return;
+		Stats.tick(mc);
+
+		boolean cinematic = isZooming() && Modules.ZOOM.get("cinematic").on();
+		if (cinematic && !cinematicApplied) {
+			cinematicBefore = mc.options.smoothCamera;
+			mc.options.smoothCamera = true;
+			cinematicApplied = true;
+		} else if (!cinematic && cinematicApplied) {
+			mc.options.smoothCamera = cinematicBefore;
+			cinematicApplied = false;
+		}
+		if (!zoomKey.isDown()) zoomLevel = Modules.ZOOM.get("amount").get();
+
+		if (mc.player == null) {
+			fullbright = null;
+			return;
+		}
 		// Client-side night vision; never replaces a real night vision effect.
 		MobEffectInstance current = mc.player.getEffect(MobEffects.NIGHT_VISION);
-		if (Feature.FULLBRIGHT.enabled) {
+		if (Modules.FULLBRIGHT.enabled) {
 			if (current == null) {
 				fullbright = new MobEffectInstance(MobEffects.NIGHT_VISION, MobEffectInstance.INFINITE_DURATION, 0, false, false, false);
 				mc.player.addEffect(fullbright);
@@ -58,11 +112,11 @@ public class SaturnClient implements ClientModInitializer {
 		}
 	}
 
-	/** Applies features that map onto a vanilla setting. */
-	static void apply(Feature feature) {
+	/** Applies mods that map onto a vanilla setting. */
+	public static void apply(Module module) {
 		Minecraft mc = Minecraft.getInstance();
-		if (feature == Feature.TOGGLE_SPRINT) mc.options.toggleSprint().set(feature.enabled);
-		if (feature == Feature.TOGGLE_SNEAK) mc.options.toggleCrouch().set(feature.enabled);
+		if (module == Modules.SPRINT) mc.options.toggleSprint().set(module.enabled);
+		if (module == Modules.SNEAK) mc.options.toggleCrouch().set(module.enabled);
 	}
 
 	static boolean isFullbrightEffect(MobEffectInstance effect) {
@@ -70,6 +124,28 @@ public class SaturnClient implements ClientModInitializer {
 	}
 
 	public static boolean isZooming() {
-		return Feature.ZOOM.enabled && zoomKey != null && zoomKey.isDown();
+		return Modules.ZOOM.enabled && zoomKey != null && zoomKey.isDown() && Minecraft.getInstance().screen == null;
+	}
+
+	/** Called once per frame by the camera; eases toward the wanted zoom. */
+	public static float zoomDivisor() {
+		float wanted = isZooming() ? (float) zoomLevel : 1;
+		long now = System.nanoTime();
+		float seconds = Math.min(0.1f, (now - lastFrame) / 1.0e9f);
+		lastFrame = now;
+		if (Modules.ZOOM.get("smooth").on()) zoomNow += (wanted - zoomNow) * Math.min(1, seconds * 14);
+		else zoomNow = wanted;
+		return Math.max(1, zoomNow);
+	}
+
+	/** Returns true when the scroll was used for zooming and must not switch hotbar slots. */
+	public static boolean scrollZoom(double amount) {
+		if (amount == 0 || !isZooming() || !Modules.ZOOM.get("scroll").on()) return false;
+		zoomLevel = Math.max(1.5, Math.min(30, zoomLevel * (amount > 0 ? 1.2 : 1 / 1.2)));
+		return true;
+	}
+
+	public static boolean isBound(KeyMapping mapping, InputConstants.Key key) {
+		return KeyBindingHelper.getBoundKeyOf(mapping).equals(key);
 	}
 }

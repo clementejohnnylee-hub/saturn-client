@@ -26,3 +26,17 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach { options.release = 21 }
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "saturn-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+dependencies {
+	gametestImplementation sourceSets.client.output
+}

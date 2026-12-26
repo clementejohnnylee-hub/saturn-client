@@ -1,0 +1,259 @@
+package saturn;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.LightLayer;
+
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import static saturn.Module.Category.HUD;
+import static saturn.Module.Category.PVP;
+import static saturn.Module.Category.VISUAL;
+
+public final class Modules {
+	public static final List<Module> ALL = new ArrayList<>();
+
+	public static final Module KEYSTROKES = hud("keystrokes", "Keystrokes", "Shows movement keys and mouse buttons", true, 0, 0.25, Modules::keystrokes)
+			.with(Setting.toggle("mouse", "Mouse buttons", true), Setting.toggle("space", "Space bar", true), Setting.color("pressed", "Pressed colour", 1));
+	public static final Module FPS = text("fps", "FPS", "Frames per second", true, 0, 0, m -> List.of(Minecraft.getInstance().getFps() + " FPS"));
+	public static final Module CPS = text("cps", "CPS", "Clicks per second", true, 0, 0.08, m -> List.of(Stats.cps(0) + " | " + Stats.cps(1) + " CPS"));
+	public static final Module PING = text("ping", "Ping", "Delay to the server", true, 0, 0.16, Modules::ping);
+	public static final Module COORDS = text("coords", "Coordinates", "Position, facing and biome", true, 0, 0.8, Modules::coords)
+			.with(Setting.toggle("facing", "Show facing", true), Setting.toggle("biome", "Show biome", false), Setting.toggle("chunk", "Show chunk", false));
+	public static final Module ARMOR = hud("armor", "Armor Status", "Armor and held item durability", true, 1, 0.6, Modules::armor)
+			.with(Setting.choice("layout", "Layout", 0, "Vertical", "Horizontal"), Setting.choice("durability", "Durability", 0, "Number", "Percent", "Off"), Setting.toggle("held", "Held item", true));
+	public static final Module POTIONS = text("potions", "Potion Effects", "Active effects and time left", true, 1, 0.15, Modules::potions);
+	public static final Module DIRECTION = hud("direction", "Direction HUD", "Compass bar", true, 0.5, 0, Modules::compass);
+	public static final Module CLOCK = text("clock", "Clock", "Real world time", false, 1, 0, m -> List.of(LocalTime.now().format(DateTimeFormatter.ofPattern(m.get("12h").on() ? "h:mm a" : "HH:mm", Locale.ROOT))))
+			.with(Setting.toggle("12h", "12 hour clock", true));
+	public static final Module SPEED = text("speed", "Speed", "Blocks per second", false, 0, 0.9, m -> List.of(String.format(Locale.ROOT, "%.2f m/s", Stats.speed())));
+	public static final Module MEMORY = text("memory", "Memory", "Java memory in use", false, 0, 0.95, m -> {
+		Runtime r = Runtime.getRuntime();
+		return List.of("Mem " + (r.totalMemory() - r.freeMemory()) * 100 / r.maxMemory() + "%");
+	});
+	public static final Module REACH = text("reach", "Reach Display", "Distance of your last hit", false, 0.5, 0.1, m -> List.of(Stats.reach() < 0 ? "No hit yet" : String.format(Locale.ROOT, "%.2f blocks", Stats.reach())));
+	public static final Module COMBO = text("combo", "Combo Counter", "Hits in a row without being hit", false, 0.5, 0.16, m -> List.of(Stats.combo() + " combo"));
+	public static final Module SERVER = text("server", "Server Address", "Server you are on", false, 0.5, 0.06, m -> {
+		var server = Minecraft.getInstance().getCurrentServer();
+		return List.of(server == null ? "Singleplayer" : server.ip);
+	});
+	public static final Module SATURATION = text("saturation", "Saturation", "Hidden food saturation", false, 1, 0.9, m -> {
+		LocalPlayer p = Minecraft.getInstance().player;
+		return List.of(String.format(Locale.ROOT, "Saturation %.1f", p == null ? 0f : p.getFoodData().getSaturationLevel()));
+	});
+	public static final Module ITEMS = text("items", "Item Counter", "Totems, arrows, apples and pearls", false, 1, 0.8, Modules::items);
+	public static final Module DAY = text("day", "Day Counter", "In-game day", false, 0.75, 0, m -> {
+		var level = Minecraft.getInstance().level;
+		return List.of("Day " + (level == null ? 0 : level.getDayTime() / 24000));
+	});
+	public static final Module LIGHT = text("light", "Light Level", "Block light where you stand", false, 0.25, 0, m -> {
+		Minecraft mc = Minecraft.getInstance();
+		return List.of("Light " + (mc.level == null || mc.player == null ? 0 : mc.level.getBrightness(LightLayer.BLOCK, mc.player.blockPosition())));
+	});
+
+	public static final Module SPRINT = plain("sprint", "Toggle Sprint", "Press sprint once to keep sprinting", PVP, false);
+	public static final Module SNEAK = plain("sneak", "Toggle Sneak", "Press sneak once to keep sneaking", PVP, false);
+	public static final Module SPRINT_STATUS = text("sprintstatus", "Sprint Status", "Shows sprint and sneak state", false, 0, 0.72, Modules::sprintStatus);
+	public static final Module ZOOM = plain("zoom", "Zoom", "Hold the zoom key, scroll to adjust", VISUAL, true)
+			.with(Setting.slider("amount", "Zoom amount", 4, 1.5, 10, 0.5), Setting.toggle("smooth", "Smooth zoom", true), Setting.toggle("scroll", "Scroll to adjust", true), Setting.toggle("cinematic", "Smooth camera", false));
+	public static final Module FULLBRIGHT = plain("fullbright", "Fullbright", "See in the dark (check server rules)", VISUAL, false);
+	public static final Module CROSSHAIR = plain("crosshair", "Crosshair", "Custom crosshair", VISUAL, false)
+			.with(Setting.choice("style", "Style", 0, "Cross", "Dot", "Circle", "Saturn", "Square"), Setting.color("color", "Colour", 0),
+					Setting.slider("size", "Size", 4, 1, 12, 1), Setting.slider("gap", "Gap", 2, 0, 8, 1), Setting.slider("thickness", "Thickness", 1, 1, 4, 1),
+					Setting.toggle("dot", "Centre dot", false), Setting.toggle("outline", "Outline", true));
+
+	private interface Lines {
+		List<String> get(Module module);
+	}
+
+	private static Module add(Module m) {
+		ALL.add(m);
+		return m;
+	}
+
+	private static Module plain(String id, String name, String description, Module.Category category, boolean enabled) {
+		return add(new Module(id, name, description, category, enabled, 0, 0, null));
+	}
+
+	private static Module hud(String id, String name, String description, boolean enabled, double x, double y, Module.Painter painter) {
+		return add(new Module(id, name, description, HUD, enabled, x, y, painter));
+	}
+
+	private static Module text(String id, String name, String description, boolean enabled, double x, double y, Lines lines) {
+		return hud(id, name, description, enabled, x, y, (m, g, preview) -> {
+			List<String> out = lines.get(m);
+			if (out.isEmpty()) {
+				if (!preview) return null;
+				out = List.of(m.name);
+			}
+			return drawLines(m, g, out);
+		}).with(Setting.color("color", "Text colour", 0), Setting.toggle("background", "Background", true),
+				Setting.slider("opacity", "Background opacity", 110, 0, 255, 5), Setting.toggle("shadow", "Text shadow", true), Setting.toggle("brackets", "Brackets", false));
+	}
+
+	private static int[] drawLines(Module m, GuiGraphics g, List<String> lines) {
+		var font = Minecraft.getInstance().font;
+		boolean brackets = m.get("brackets").on();
+		int width = 40;
+		for (String s : lines) width = Math.max(width, font.width(brackets ? "[" + s + "]" : s));
+		width += 8;
+		int height = lines.size() * 10 + 4;
+		if (m.get("background").on()) Draw.round(g, 0, 0, width, height, m.get("opacity").index() << 24);
+		int y = 3;
+		for (String s : lines) {
+			String shown = brackets ? "[" + s + "]" : s;
+			g.drawString(font, shown, (width - font.width(shown)) / 2, y, m.get("color").argb(), m.get("shadow").on());
+			y += 10;
+		}
+		return new int[] {width, height};
+	}
+
+	private static List<String> ping(Module m) {
+		Minecraft mc = Minecraft.getInstance();
+		PlayerInfo info = mc.getConnection() == null || mc.player == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID());
+		return List.of((info == null ? 0 : info.getLatency()) + " ms");
+	}
+
+	private static List<String> coords(Module m) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mc.level == null) return List.of("XYZ: 0 64 0");
+		BlockPos pos = mc.player.blockPosition();
+		List<String> out = new ArrayList<>();
+		out.add("XYZ: " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
+		if (m.get("facing").on()) out.add("Facing: " + mc.player.getDirection().getName());
+		if (m.get("biome").on()) mc.level.getBiome(pos).unwrapKey().ifPresent(k -> out.add("Biome: " + k.identifier().getPath()));
+		if (m.get("chunk").on()) out.add("Chunk: " + (pos.getX() >> 4) + " " + (pos.getZ() >> 4));
+		return out;
+	}
+
+	private static List<String> potions(Module m) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		List<String> out = new ArrayList<>();
+		if (player == null) return out;
+		for (MobEffectInstance effect : player.getActiveEffects()) {
+			if (SaturnClient.isFullbrightEffect(effect)) continue;
+			String time = effect.isInfiniteDuration() ? "--"
+					: String.format(Locale.ROOT, "%d:%02d", effect.getDuration() / 1200, effect.getDuration() / 20 % 60);
+			out.add(effect.getEffect().value().getDisplayName().getString() + " " + (effect.getAmplifier() + 1) + "  " + time);
+		}
+		return out;
+	}
+
+	private static List<String> items(Module m) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		int totems = 0, arrows = 0, apples = 0, pearls = 0;
+		if (player != null) {
+			var inv = player.getInventory();
+			for (int i = 0; i < inv.getContainerSize(); i++) {
+				ItemStack s = inv.getItem(i);
+				if (s.is(Items.TOTEM_OF_UNDYING)) totems += s.getCount();
+				else if (s.is(Items.ARROW) || s.is(Items.SPECTRAL_ARROW) || s.is(Items.TIPPED_ARROW)) arrows += s.getCount();
+				else if (s.is(Items.GOLDEN_APPLE) || s.is(Items.ENCHANTED_GOLDEN_APPLE)) apples += s.getCount();
+				else if (s.is(Items.ENDER_PEARL)) pearls += s.getCount();
+			}
+		}
+		return List.of("Totems " + totems, "Arrows " + arrows, "Gapples " + apples, "Pearls " + pearls);
+	}
+
+	private static List<String> sprintStatus(Module m) {
+		Minecraft mc = Minecraft.getInstance();
+		List<String> out = new ArrayList<>();
+		if (mc.options.keySprint.isDown()) out.add(mc.options.toggleSprint().get() ? "Sprinting (Toggled)" : "Sprinting (Held)");
+		if (mc.options.keyShift.isDown()) out.add(mc.options.toggleCrouch().get() ? "Sneaking (Toggled)" : "Sneaking (Held)");
+		return out;
+	}
+
+	private static int[] keystrokes(Module m, GuiGraphics g, boolean preview) {
+		var o = Minecraft.getInstance().options;
+		int pressed = 0xC0000000 | (m.get("pressed").argb() & 0xFFFFFF);
+		key(g, o.keyUp.isDown(), "W", 22, 0, 20, pressed);
+		key(g, o.keyLeft.isDown(), "A", 0, 22, 20, pressed);
+		key(g, o.keyDown.isDown(), "S", 22, 22, 20, pressed);
+		key(g, o.keyRight.isDown(), "D", 44, 22, 20, pressed);
+		int y = 44;
+		if (m.get("mouse").on()) {
+			key(g, o.keyAttack.isDown(), "LMB " + Stats.cps(0), 0, y, 31, pressed);
+			key(g, o.keyUse.isDown(), "RMB " + Stats.cps(1), 33, y, 31, pressed);
+			y += 22;
+		}
+		if (m.get("space").on()) {
+			key(g, o.keyJump.isDown(), "-----", 0, y, 64, pressed);
+			y += 22;
+		}
+		return new int[] {64, y - 2};
+	}
+
+	private static void key(GuiGraphics g, boolean down, String label, int x, int y, int width, int pressed) {
+		Draw.round(g, x, y, width, 20, down ? pressed : 0x80000000);
+		g.drawCenteredString(Minecraft.getInstance().font, label, x + width / 2, y + 6, 0xFFFFFFFF);
+	}
+
+	private static final EquipmentSlot[] ARMOR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
+
+	private static int[] armor(Module m, GuiGraphics g, boolean preview) {
+		Minecraft mc = Minecraft.getInstance();
+		boolean horizontal = m.get("layout").index() == 1;
+		int mode = m.get("durability").index();
+		int count = 0;
+		for (EquipmentSlot slot : ARMOR_SLOTS) {
+			if (slot == EquipmentSlot.MAINHAND && !m.get("held").on()) continue;
+			ItemStack stack = mc.player == null ? ItemStack.EMPTY : mc.player.getItemBySlot(slot);
+			if (stack.isEmpty() && preview) stack = new ItemStack(switch (slot) {
+				case HEAD -> Items.DIAMOND_HELMET;
+				case CHEST -> Items.DIAMOND_CHESTPLATE;
+				case LEGS -> Items.DIAMOND_LEGGINGS;
+				case FEET -> Items.DIAMOND_BOOTS;
+				default -> Items.DIAMOND_SWORD;
+			});
+			if (stack.isEmpty()) continue;
+			int x = horizontal ? count * 34 : 0;
+			int y = horizontal ? 0 : count * 18;
+			g.renderItem(stack, horizontal ? x + 9 : 0, y);
+			g.renderItemDecorations(mc.font, stack, horizontal ? x + 9 : 0, y);
+			if (mode != 2 && stack.isDamageableItem()) {
+				int left = stack.getMaxDamage() - stack.getDamageValue();
+				int percent = left * 100 / stack.getMaxDamage();
+				String text = mode == 0 ? String.valueOf(left) : percent + "%";
+				int color = percent > 50 ? 0xFFFFFFFF : percent > 20 ? 0xFFFFFF55 : 0xFFFF5555;
+				if (horizontal) g.drawCenteredString(mc.font, text, x + 17, 18, color);
+				else g.drawString(mc.font, text, 20, y + 4, color, true);
+			}
+			count++;
+		}
+		if (count == 0) return null;
+		return horizontal ? new int[] {count * 34, 27} : new int[] {48, count * 18};
+	}
+
+	private static int[] compass(Module m, GuiGraphics g, boolean preview) {
+		Minecraft mc = Minecraft.getInstance();
+		var font = mc.font;
+		float yaw = mc.player == null ? 0 : mc.player.getYRot();
+		Draw.round(g, 0, 0, 122, 18, 0x70000000);
+		String[] names = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
+		for (int i = 0; i < 8; i++) {
+			float delta = ((i * 45 - yaw) % 360 + 540) % 360 - 180;
+			if (Math.abs(delta) > 75) continue;
+			g.drawCenteredString(font, names[i], 61 + Math.round(delta * 0.7f), 7, i % 2 == 0 ? 0xFFFFFFFF : 0xFFAAAAAA);
+		}
+		g.fill(60, 1, 62, 5, 0xFFE8C476);
+		return new int[] {122, 18};
+	}
+
+	private Modules() {
+	}
+
+	/** Loads the class so every module is registered. */
+	static void init() {
+	}
+}

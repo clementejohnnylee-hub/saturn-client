@@ -12,8 +12,10 @@ import saturn.SaturnClient;
 public class GameRendererMixin {
 	@Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
 	private void saturn$zoom(Camera camera, float partialTick, boolean useFovSetting, CallbackInfoReturnable<Float> cir) {
-		if (useFovSetting && SaturnClient.isZooming()) {
-			cir.setReturnValue(cir.getReturnValue() / 4.0F);
+		// The other call, without the FOV setting, is for the held item.
+		if (useFovSetting) {
+			float divisor = SaturnClient.zoomDivisor();
+			if (divisor > 1.001F) cir.setReturnValue(cir.getReturnValue() / divisor);
 		}
 	}
 }
