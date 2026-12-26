@@ -40,3 +40,10 @@ fabricApi {
 dependencies {
 	gametestImplementation sourceSets.client.output
 }
+
+// The lock-step network mode can stall world loading on a small CI machine.
+loom.runs.configureEach {
+	if (name == "clientGameTest") {
+		property "fabric.client.gametest.disableNetworkSynchronizer", "true"
+	}
+}
