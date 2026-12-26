@@ -1,10 +1,12 @@
 package saturn;
 
+import net.minecraft.client.CloudStatus;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ParticleStatus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +26,7 @@ final class MenuScreen extends Screen {
 	private String section = "Mods";
 	private Feature.Category category;
 	private int page;
+	private boolean boosted;
 	private final long opened = System.currentTimeMillis();
 
 	MenuScreen(Screen parent) {
@@ -147,6 +150,20 @@ final class MenuScreen extends Screen {
 			Config.hudBackground = !Config.hudBackground;
 			Config.save();
 		});
+		button(g, boosted ? "FPS Boost applied" : "Apply FPS Boost", x, y + 72, w, 20, boosted, mouseX, mouseY, this::boost);
+	}
+
+	/** Lowers the heavier video settings. They can be raised again in Video Settings. */
+	private void boost() {
+		var o = minecraft.options;
+		o.renderDistance().set(6);
+		o.simulationDistance().set(5);
+		o.particles().set(ParticleStatus.MINIMAL);
+		o.cloudStatus().set(CloudStatus.OFF);
+		o.entityShadows().set(false);
+		o.enableVsync().set(false);
+		o.save();
+		boosted = true;
 	}
 
 	private void card(GuiGraphics g, int x, int y, int w, int h, String title, String status, boolean on,
