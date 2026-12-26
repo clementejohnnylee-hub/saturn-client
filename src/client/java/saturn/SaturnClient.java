@@ -15,6 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
+import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
@@ -72,7 +73,15 @@ public class SaturnClient implements ClientModInitializer {
 			long on = Modules.ALL.stream().filter(m -> m.enabled).count();
 			lines.addLine("Saturn Client 2.0: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
 		};
-		DebugScreenEntries.register(Identifier.fromNamespaceAndPath("saturn", "info"), entry);
+		Identifier info = Identifier.fromNamespaceAndPath("saturn", "info");
+		DebugScreenEntries.register(info, entry);
+		// Show the line on F3 the first time only, so a later choice in F3+F6 is kept.
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+			if (Config.debugLineAdded) return;
+			client.debugEntries.setStatus(info, DebugScreenEntryStatus.IN_OVERLAY);
+			Config.debugLineAdded = true;
+			Config.save();
+		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(SaturnClient::tick);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Config.save());

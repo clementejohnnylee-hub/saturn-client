@@ -26,7 +26,7 @@ public final class Stats {
 		trim(CLICKS[button]);
 	}
 
-	static int cps(int button) {
+	public static int cps(int button) {
 		trim(CLICKS[button]);
 		return CLICKS[button].size();
 	}

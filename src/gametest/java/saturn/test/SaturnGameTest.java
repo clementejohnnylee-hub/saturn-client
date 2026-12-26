@@ -49,6 +49,7 @@ public class SaturnGameTest implements FabricClientGameTest {
 			context.takeScreenshot("hud-editor");
 			context.setScreen(() -> null);
 			context.runOnClient(mc -> Config.save());
+			new Interactions(context, world).run();
 		}
 	}
 }

@@ -10,6 +10,11 @@ public final class Hud {
 	/** Size of each module the last time it was drawn, used by the editor. */
 	private static final Map<Module, int[]> SIZES = new HashMap<>();
 
+	/** Width and height before scaling, as last drawn. */
+	public static int[] size(Module m) {
+		return SIZES.getOrDefault(m, new int[] {60, 14}).clone();
+	}
+
 	static void render(GuiGraphics g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.options.hideGui || mc.debugEntries.isOverlayVisible()) return;

@@ -11,10 +11,13 @@ import java.nio.file.Path;
 public final class Config {
 	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("saturn.json");
 
-	static void load() {
+	static boolean debugLineAdded;
+
+	public static void load() {
 		if (!Files.exists(FILE)) return;
 		try {
 			JsonObject root = JsonParser.parseString(Files.readString(FILE)).getAsJsonObject();
+			if (root.has("debugLineAdded")) debugLineAdded = root.get("debugLineAdded").getAsBoolean();
 			if (root.has("cape")) Cosmetics.select(root.get("cape").getAsInt());
 			JsonObject modules = root.getAsJsonObject("modules");
 			for (Module m : Modules.ALL) {
@@ -44,6 +47,7 @@ public final class Config {
 			modules.add(m.id, o);
 		}
 		JsonObject root = new JsonObject();
+		root.addProperty("debugLineAdded", debugLineAdded);
 		root.addProperty("cape", Cosmetics.selected());
 		root.add("modules", modules);
 		try {

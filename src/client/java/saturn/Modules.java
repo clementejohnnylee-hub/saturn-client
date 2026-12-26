@@ -24,27 +24,27 @@ import static saturn.Module.Category.VISUAL;
 public final class Modules {
 	public static final List<Module> ALL = new ArrayList<>();
 
-	public static final Module KEYSTROKES = hud("keystrokes", "Keystrokes", "Shows movement keys and mouse buttons", true, 0, 0.25, Modules::keystrokes)
+	public static final Module KEYSTROKES = hud("keystrokes", "Keystrokes", "Shows movement keys and mouse buttons", true, 0, 0.32, Modules::keystrokes)
 			.with(Setting.toggle("mouse", "Mouse buttons", true), Setting.toggle("space", "Space bar", true), Setting.color("pressed", "Pressed colour", 1));
 	public static final Module FPS = text("fps", "FPS", "Frames per second", true, 0, 0, m -> List.of(Minecraft.getInstance().getFps() + " FPS"));
-	public static final Module CPS = text("cps", "CPS", "Clicks per second", true, 0, 0.08, m -> List.of(Stats.cps(0) + " | " + Stats.cps(1) + " CPS"));
-	public static final Module PING = text("ping", "Ping", "Delay to the server", true, 0, 0.16, Modules::ping);
+	public static final Module CPS = text("cps", "CPS", "Clicks per second", true, 0, 0.07, m -> List.of(Stats.cps(0) + " | " + Stats.cps(1) + " CPS"));
+	public static final Module PING = text("ping", "Ping", "Delay to the server", true, 0, 0.14, Modules::ping);
 	public static final Module COORDS = text("coords", "Coordinates", "Position, facing and biome", true, 0, 0.8, Modules::coords)
 			.with(Setting.toggle("facing", "Show facing", true), Setting.toggle("biome", "Show biome", false), Setting.toggle("chunk", "Show chunk", false));
-	public static final Module ARMOR = hud("armor", "Armor Status", "Armor and held item durability", true, 1, 0.6, Modules::armor)
+	public static final Module ARMOR = hud("armor", "Armor Status", "Armor and held item durability", true, 1, 0.3, Modules::armor)
 			.with(Setting.choice("layout", "Layout", 0, "Vertical", "Horizontal"), Setting.choice("durability", "Durability", 0, "Number", "Percent", "Off"), Setting.toggle("held", "Held item", true));
-	public static final Module POTIONS = text("potions", "Potion Effects", "Active effects and time left", true, 1, 0.15, Modules::potions);
+	public static final Module POTIONS = text("potions", "Potion Effects", "Active effects and time left", true, 1, 0.1, Modules::potions);
 	public static final Module DIRECTION = hud("direction", "Direction HUD", "Compass bar", true, 0.5, 0, Modules::compass);
 	public static final Module CLOCK = text("clock", "Clock", "Real world time", false, 1, 0, m -> List.of(LocalTime.now().format(DateTimeFormatter.ofPattern(m.get("12h").on() ? "h:mm a" : "HH:mm", Locale.ROOT))))
 			.with(Setting.toggle("12h", "12 hour clock", true));
-	public static final Module SPEED = text("speed", "Speed", "Blocks per second", false, 0, 0.9, m -> List.of(String.format(Locale.ROOT, "%.2f m/s", Stats.speed())));
-	public static final Module MEMORY = text("memory", "Memory", "Java memory in use", false, 0, 0.95, m -> {
+	public static final Module SPEED = text("speed", "Speed", "Blocks per second", false, 0, 0.88, m -> List.of(String.format(Locale.ROOT, "%.2f m/s", Stats.speed())));
+	public static final Module MEMORY = text("memory", "Memory", "Java memory in use", false, 0, 0.96, m -> {
 		Runtime r = Runtime.getRuntime();
 		return List.of("Mem " + (r.totalMemory() - r.freeMemory()) * 100 / r.maxMemory() + "%");
 	});
 	public static final Module REACH = text("reach", "Reach Display", "Distance of your last hit", false, 0.5, 0.1, m -> List.of(Stats.reach() < 0 ? "No hit yet" : String.format(Locale.ROOT, "%.2f blocks", Stats.reach())));
 	public static final Module COMBO = text("combo", "Combo Counter", "Hits in a row without being hit", false, 0.5, 0.16, m -> List.of(Stats.combo() + " combo"));
-	public static final Module SERVER = text("server", "Server Address", "Server you are on", false, 0.5, 0.06, m -> {
+	public static final Module SERVER = text("server", "Server Address", "Server you are on", false, 0.5, 0.09, m -> {
 		var server = Minecraft.getInstance().getCurrentServer();
 		return List.of(server == null ? "Singleplayer" : server.ip);
 	});
@@ -52,19 +52,19 @@ public final class Modules {
 		LocalPlayer p = Minecraft.getInstance().player;
 		return List.of(String.format(Locale.ROOT, "Saturation %.1f", p == null ? 0f : p.getFoodData().getSaturationLevel()));
 	});
-	public static final Module ITEMS = text("items", "Item Counter", "Totems, arrows, apples and pearls", false, 1, 0.8, Modules::items);
-	public static final Module DAY = text("day", "Day Counter", "In-game day", false, 0.75, 0, m -> {
+	public static final Module ITEMS = text("items", "Item Counter", "Totems, arrows, apples and pearls", false, 1, 0.72, Modules::items);
+	public static final Module DAY = text("day", "Day Counter", "In-game day", false, 0.77, 0, m -> {
 		var level = Minecraft.getInstance().level;
 		return List.of("Day " + (level == null ? 0 : level.getDayTime() / 24000));
 	});
-	public static final Module LIGHT = text("light", "Light Level", "Block light where you stand", false, 0.25, 0, m -> {
+	public static final Module LIGHT = text("light", "Light Level", "Block light where you stand", false, 0.23, 0, m -> {
 		Minecraft mc = Minecraft.getInstance();
 		return List.of("Light " + (mc.level == null || mc.player == null ? 0 : mc.level.getBrightness(LightLayer.BLOCK, mc.player.blockPosition())));
 	});
 
 	public static final Module SPRINT = plain("sprint", "Toggle Sprint", "Press sprint once to keep sprinting", PVP, false);
 	public static final Module SNEAK = plain("sneak", "Toggle Sneak", "Press sneak once to keep sneaking", PVP, false);
-	public static final Module SPRINT_STATUS = text("sprintstatus", "Sprint Status", "Shows sprint and sneak state", false, 0, 0.72, Modules::sprintStatus);
+	public static final Module SPRINT_STATUS = text("sprintstatus", "Sprint Status", "Shows sprint and sneak state", false, 0, 0.65, Modules::sprintStatus);
 	public static final Module ZOOM = plain("zoom", "Zoom", "Hold the zoom key, scroll to adjust", VISUAL, true)
 			.with(Setting.slider("amount", "Zoom amount", 4, 1.5, 10, 0.5), Setting.toggle("smooth", "Smooth zoom", true), Setting.toggle("scroll", "Scroll to adjust", true), Setting.toggle("cinematic", "Smooth camera", false));
 	public static final Module FULLBRIGHT = plain("fullbright", "Fullbright", "See in the dark (check server rules)", VISUAL, false);
