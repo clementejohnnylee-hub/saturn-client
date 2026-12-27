@@ -1,6 +1,8 @@
 package saturn;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -94,6 +96,44 @@ public final class Stats {
 		return System.currentTimeMillis() - lastHit;
 	}
 
+	private static LivingEntity measured;
+	private static float healthBefore, damage;
+	private static int measureTicks;
+	private static long damageAt;
+
+	/** The last damage seen, in health points. */
+	static float damage() {
+		return damage;
+	}
+
+	static long sinceDamage() {
+		return System.currentTimeMillis() - damageAt;
+	}
+
+	/** Waits for the server to send the new health. Some servers hide it, then nothing shows. */
+	private static void measure() {
+		if (measured == null) return;
+		float lost = healthBefore - measured.getHealth();
+		if (lost > 0.05f) {
+			damage = lost;
+			damageAt = System.currentTimeMillis();
+			measured = null;
+		} else if (--measureTicks <= 0) {
+			measured = null;
+		}
+	}
+
+	private static void hitSound(Minecraft mc) {
+		if (!Modules.HIT_SOUND.enabled) return;
+		float pitch = (float) Modules.HIT_SOUND.get("pitch").get();
+		mc.getSoundManager().play(switch (Modules.HIT_SOUND.get("sound").index()) {
+			case 1 -> SimpleSoundInstance.forUI(SoundEvents.ARROW_HIT_PLAYER, pitch);
+			case 2 -> SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), pitch);
+			case 3 -> SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), pitch);
+			default -> SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, pitch);
+		});
+	}
+
 	static void attack(Entity entity) {
 		var player = Minecraft.getInstance().player;
 		if (player == null || !(entity instanceof LivingEntity)) return;
@@ -104,6 +144,9 @@ public final class Stats {
 		double dz = Math.max(Math.max(box.minZ - eye.z, 0), eye.z - box.maxZ);
 		reach = Math.sqrt(dx * dx + dy * dy + dz * dz);
 		target = entity;
+		measured = (LivingEntity) entity;
+		healthBefore = measured.getHealth();
+		measureTicks = 10;
 		pendingTicks = 10;
 		lastHit = System.currentTimeMillis();
 		if (Modules.SPARKS.enabled && Minecraft.getInstance().level != null) {
@@ -130,11 +173,13 @@ public final class Stats {
 		}
 		if (lastPos != null) speed = Math.hypot(pos.x - lastPos.x, pos.z - lastPos.z) * 20;
 		lastPos = pos;
+		measure();
 		// A hit counts once the target actually shows damage.
 		if (target != null) {
 			if (target instanceof LivingEntity living && living.hurtTime > 0) {
 				combo++;
 				hits++;
+				hitSound(mc);
 				idleTicks = 0;
 				target = null;
 			} else if (--pendingTicks <= 0) {

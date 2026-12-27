@@ -111,7 +111,7 @@ public class SaturnClient implements ClientModInitializer {
 
 		DebugScreenEntry entry = (lines, level, clientChunk, serverChunk) -> {
 			long on = Modules.ALL.stream().filter(m -> m.enabled).count();
-			lines.addLine("Saturn Client 2.13: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
+			lines.addLine("Saturn Client 2.14: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
 		};
 		Identifier info = Identifier.fromNamespaceAndPath("saturn", "info");
 		DebugScreenEntries.register(info, entry);
@@ -152,6 +152,7 @@ public class SaturnClient implements ClientModInitializer {
 			if (mc.screen == null) mc.setScreen(new MenuScreen(null));
 		}
 		Stats.tick(mc);
+		HitColor.update(mc);
 		// The game's own fog switch: it returns the new state after flipping.
 		boolean fog = !Modules.NO_FOG.enabled;
 		if (FogRenderer.toggleFog() != fog) FogRenderer.toggleFog();

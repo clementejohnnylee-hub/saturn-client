@@ -56,6 +56,12 @@ public final class Hud {
 				}
 			}
 		}
+		if (Modules.DAMAGE_NUMBERS.enabled && Stats.sinceDamage() < 800) {
+			// Rises from beside the crosshair and fades out.
+			float t = Stats.sinceDamage() / 800f;
+			String text = String.format(java.util.Locale.ROOT, "-%.1f", Stats.damage());
+			Ui.text(g, text, w / 2 + 12, Math.round(h / 2f - 8 - t * 18), Ui.alpha(0xFFDD55, (int) (255 * (1 - t * 0.8f))), true);
+		}
 		var tool = mc.player.getMainHandItem();
 		if (Modules.TOOL_WARNING.enabled && tool.isDamageableItem() && tool.getMaxDamage() - tool.getDamageValue() <= tool.getMaxDamage() / 10) {
 			Ui.center(g, "Your item is about to break!", w / 2, h / 2 + 20, 0xFFFF6070);

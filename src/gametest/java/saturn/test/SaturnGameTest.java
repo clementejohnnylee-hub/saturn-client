@@ -79,6 +79,16 @@ public class SaturnGameTest implements FabricClientGameTest {
 			context.takeScreenshot("eating");
 			context.getInput().releaseKey(o -> o.keyUse);
 			world.getServer().runCommand("clear @a");
+			world.getServer().runCommand("item replace entity @a weapon.mainhand with diamond_sword");
+			world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 30");
+			world.getServer().runCommand("execute at @p run summon pig ~ ~ ~2 {NoAI:1b}");
+			context.waitTicks(20);
+			context.getInput().pressKey(o -> o.keyAttack);
+			context.waitTicks(4);
+			context.takeScreenshot("hit");
+			world.getServer().runCommand("kill @e[type=pig]");
+			world.getServer().runCommand("clear @a");
+			context.waitTicks(30);
 			context.runOnClient(mc -> Modules.ALL.forEach(m -> m.enabled = true));
 			// Look straight ahead with a clean HUD and photograph outfits in the world from both sides.
 			context.runOnClient(mc -> {

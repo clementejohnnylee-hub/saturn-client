@@ -195,6 +195,12 @@ public final class Modules {
 	public static final Module LOW_BOW = plain("lowbow", "Low Bow", "Bows and crossbows sit lower while drawn", VISUAL, false)
 			.with(Setting.slider("amount", "How much lower", 0.15, 0.05, 0.4, 0.05));
 
+	public static final Module HIT_COLOR = plain("hitcolor", "Hit Color", "Colour mobs and players flash when hurt", PVP, false)
+			.with(Setting.color("color", "Colour", 6));
+	public static final Module HIT_SOUND = plain("hitsound", "Hit Sounds", "A sound when your hit lands", PVP, false)
+			.with(Setting.choice("sound", "Sound", 0, "Ding", "Arrow", "Pling", "Click"), Setting.slider("pitch", "Pitch", 1, 0.5, 2, 0.1));
+	public static final Module DAMAGE_NUMBERS = plain("damagenumbers", "Damage Numbers", "Shows how much your hit took off", PVP, false);
+
 	private static String words(String id) {
 		StringBuilder out = new StringBuilder();
 		for (String word : id.split("_")) {
