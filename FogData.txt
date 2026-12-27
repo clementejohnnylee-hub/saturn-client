@@ -1,0 +1,17 @@
+Compiled from "FogData.java"
+public class net.minecraft.client.renderer.fog.FogData {
+  public float environmentalStart;
+    descriptor: F
+  public float renderDistanceStart;
+    descriptor: F
+  public float environmentalEnd;
+    descriptor: F
+  public float renderDistanceEnd;
+    descriptor: F
+  public float skyEnd;
+    descriptor: F
+  public float cloudEnd;
+    descriptor: F
+  public net.minecraft.client.renderer.fog.FogData();
+    descriptor: ()V
+}
