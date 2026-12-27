@@ -115,7 +115,7 @@ public final class TitleMenuScreen extends Screen {
 		int x = -Ui.width(title) / 2;
 		for (int ox = -2; ox <= 2; ox++) {
 			for (int oy = -2; oy <= 2; oy++) {
-				if (ox != 0 || oy != 0) Ui.text(g, title, x + ox, oy, Ui.alpha(0xE070FF, 14 + (int) (pulse * 10)), false);
+				if (ox != 0 || oy != 0) Ui.text(g, title, x + ox, oy, Ui.alpha(0xE070FF, 34 + (int) (pulse * 22)), false);
 			}
 		}
 		Ui.text(g, title, x, 0, 0xFFFDEBFF, false);

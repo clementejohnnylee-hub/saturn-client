@@ -51,7 +51,8 @@ public class SaturnClient implements ClientModInitializer {
 		menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.saturn.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
 		zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.saturn.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
 
-		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("saturn", "hud"), (graphics, delta) -> Hud.render(graphics));
+		// Under the Tab list, so names stay readable.
+		HudElementRegistry.attachElementBefore(VanillaHudElements.PLAYER_LIST, Identifier.fromNamespaceAndPath("saturn", "hud"), (graphics, delta) -> Hud.render(graphics));
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (graphics, delta) -> {
 			Minecraft mc = Minecraft.getInstance();
 			if (Modules.CROSSHAIR.enabled && mc.options.getCameraType().isFirstPerson() && !mc.debugEntries.isOverlayVisible()) {
