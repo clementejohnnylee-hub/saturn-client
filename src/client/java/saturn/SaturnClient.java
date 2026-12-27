@@ -70,6 +70,10 @@ public class SaturnClient implements ClientModInitializer {
 			}
 		});
 
+		Tools.register();
+		resizable(VanillaHudElements.SCOREBOARD, Modules.SCOREBOARD, 1, 0.5f);
+		resizable(VanillaHudElements.BOSS_BAR, Modules.BOSS_BAR, 0.5f, 0);
+
 		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			if (renderer instanceof AvatarRenderer<?> avatar) helper.register(new CosmeticLayer(avatar));
 		});
@@ -93,7 +97,7 @@ public class SaturnClient implements ClientModInitializer {
 
 		DebugScreenEntry entry = (lines, level, clientChunk, serverChunk) -> {
 			long on = Modules.ALL.stream().filter(m -> m.enabled).count();
-			lines.addLine("Saturn Client 2.9: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
+			lines.addLine("Saturn Client 2.10: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
 		};
 		Identifier info = Identifier.fromNamespaceAndPath("saturn", "info");
 		DebugScreenEntries.register(info, entry);
@@ -108,6 +112,24 @@ public class SaturnClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(SaturnClient::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Badge.forget());
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Config.save());
+	}
+
+	/** Scales or hides a vanilla HUD element around the given point of the screen. */
+	private static void resizable(Identifier element, Module module, float anchorX, float anchorY) {
+		HudElementRegistry.replaceElement(element, vanilla -> (graphics, delta) -> {
+			if (!module.enabled) {
+				vanilla.render(graphics, delta);
+				return;
+			}
+			if (module.get("hide").on()) return;
+			float x = graphics.guiWidth() * anchorX, y = graphics.guiHeight() * anchorY, size = (float) module.get("size").get();
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(x, y);
+			graphics.pose().scale(size, size);
+			graphics.pose().translate(-x, -y);
+			vanilla.render(graphics, delta);
+			graphics.pose().popMatrix();
+		});
 	}
 
 	private static void tick(Minecraft mc) {

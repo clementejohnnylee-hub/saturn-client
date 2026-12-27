@@ -39,6 +39,21 @@ public class SaturnGameTest implements FabricClientGameTest {
 			});
 			context.waitTicks(5);
 			context.takeScreenshot("chat");
+			context.runOnClient(mc -> {
+				if (!saturn.Tools.calculate("2+3*(4-1)").equals("11")) throw new AssertionError("calculator");
+				mc.player.connection.sendCommand("calc 12 x 12");
+				mc.player.connection.sendCommand("timer 5");
+				mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+			});
+			world.getServer().runCommand("scoreboard objectives add demo dummy \"Demo\"");
+			world.getServer().runCommand("scoreboard objectives setdisplay sidebar demo");
+			world.getServer().runCommand("scoreboard players set Player demo 5");
+			world.getServer().runCommand("bossbar add saturn:demo \"Boss\"");
+			world.getServer().runCommand("bossbar set saturn:demo players @a");
+			context.waitTicks(10);
+			context.takeScreenshot("tools");
+			world.getServer().runCommand("scoreboard objectives remove demo");
+			world.getServer().runCommand("bossbar remove saturn:demo");
 			// Look straight ahead with a clean HUD and photograph outfits in the world from both sides.
 			context.runOnClient(mc -> {
 				mc.options.hideGui = true;

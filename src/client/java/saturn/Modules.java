@@ -164,6 +164,20 @@ public final class Modules {
 			.with(Setting.choice("weather", "Weather", 0, "Clear", "Rain", "Thunder"));
 	public static final Module WAYPOINTS = text("waypoints", "Waypoints", "B saves a spot, N removes the nearest", false, 1, 0.42, m -> Waypoints.lines());
 
+	public static final Module SCOREBOARD = plain("scoreboard", "Scoreboard", "Resize or hide the sidebar", VISUAL, false)
+			.with(Setting.slider("size", "Size", 0.8, 0.5, 1.5, 0.1), Setting.toggle("hide", "Hide it", false));
+	public static final Module BOSS_BAR = plain("bossbar", "Boss Bar", "Resize or hide boss bars", VISUAL, false)
+			.with(Setting.slider("size", "Size", 0.8, 0.5, 1.5, 0.1), Setting.toggle("hide", "Hide it", false));
+	public static final Module SWING = plain("swingspeed", "Swing Speed", "Faster or slower arm swing on your screen", VISUAL, false)
+			.with(Setting.slider("speed", "Speed", 1.5, 0.5, 2, 0.1));
+	public static final Module NO_SWAP = plain("noswap", "No Swap Animation", "Items appear at once when you switch", VISUAL, false);
+	public static final Module TIMER = text("timer", "Countdown Timer", "Type /timer 5 for five minutes", false, 0.5, 0.21, m -> {
+		long left = Tools.timerLeft();
+		if (left < 0) return List.of();
+		long s = (left + 999) / 1000;
+		return List.of(s == 0 ? "Time is up!" : String.format(Locale.ROOT, "Timer %d:%02d", s / 60, s % 60));
+	});
+
 	private static String words(String id) {
 		StringBuilder out = new StringBuilder();
 		for (String word : id.split("_")) {
