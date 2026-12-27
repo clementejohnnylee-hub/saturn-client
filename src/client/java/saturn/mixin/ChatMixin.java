@@ -13,14 +13,12 @@ import saturn.Chat;
 
 @Mixin(ChatComponent.class)
 public class ChatMixin {
-	private static final String ADD = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V";
-
-	@Inject(method = ADD, at = @At("HEAD"), cancellable = true)
+	@Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V", at = @At("HEAD"), cancellable = true)
 	private void saturn$repeat(Component message, MessageSignature signature, GuiMessageTag tag, CallbackInfo ci) {
 		if (Chat.isRepeat(message)) ci.cancel();
 	}
 
-	@ModifyVariable(method = ADD, at = @At("HEAD"), argsOnly = true)
+	@ModifyVariable(method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V", at = @At("HEAD"), argsOnly = true)
 	private Component saturn$decorate(Component message) {
 		return Chat.decorate(message);
 	}
