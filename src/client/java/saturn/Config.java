@@ -39,6 +39,8 @@ public final class Config {
 				for (var e : root.getAsJsonObject("tints").entrySet()) Wardrobe.setTint(e.getKey(), e.getValue().getAsInt());
 			}
 			// Positions saved by an older HUD design are dropped once, so the new layout shows.
+			// Panel style saved before the Saturn look is replaced once; positions are kept.
+			boolean samePanel = root.has("panel") && root.get("panel").getAsInt() >= 1;
 			boolean sameLayout = root.has("layout") && root.get("layout").getAsInt() >= LAYOUT;
 			JsonObject modules = root.getAsJsonObject("modules");
 			for (Module m : Modules.ALL) {
@@ -51,7 +53,7 @@ public final class Config {
 				for (Setting s : m.settings) {
 					// The newer panel look replaces the old saved panel style too.
 					boolean panelStyle = s.id.equals("opacity") || s.id.equals("border") || s.id.equals("radius");
-					if (o.has(s.id) && (sameLayout || !panelStyle)) s.set(o.get(s.id).getAsDouble());
+					if (o.has(s.id) && (samePanel || !panelStyle)) s.set(o.get(s.id).getAsDouble());
 				}
 			}
 		} catch (Exception e) {
@@ -84,6 +86,7 @@ public final class Config {
 		Wardrobe.tints().forEach(tints::addProperty);
 		root.add("tints", tints);
 		root.addProperty("layout", LAYOUT);
+		root.addProperty("panel", 1);
 		root.add("modules", modules);
 		try {
 			Files.writeString(FILE, new GsonBuilder().setPrettyPrinting().create().toJson(root));

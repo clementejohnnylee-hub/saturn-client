@@ -107,6 +107,8 @@ public final class Modules {
 	public static final Module SPARKS = plain("sparks", "Hit Sparks", "Extra hit particles", VISUAL, false);
 	public static final Module TRAIL = plain("trail", "Saturn Trail", "Stars behind you", VISUAL, false);
 
+	public static final Module BARS = plain("saturnbars", "Saturn Hotbar", "Smooth hotbar, health, hunger and XP", VISUAL, true);
+
 	private interface Lines {
 		List<String> get(Module module);
 	}
@@ -122,14 +124,18 @@ public final class Modules {
 
 	private static Module hud(String id, String name, String description, boolean enabled, double x, double y, Module.Painter painter) {
 		return add(new Module(id, name, description, HUD, enabled, x, y, painter)).with(Setting.color("color", "Text colour", 0),
-				Setting.toggle("background", "Background", true), Setting.slider("opacity", "Background opacity", 185, 0, 255, 5),
-				Setting.toggle("border", "Thin border", false), Setting.slider("radius", "Corner radius", 4, 0, 10, 1), Setting.toggle("shadow", "Text shadow", true));
+				Setting.toggle("background", "Background", true), Setting.slider("opacity", "Background opacity", 210, 0, 255, 5),
+				Setting.toggle("border", "Saturn rim", true), Setting.slider("radius", "Corner radius", 6, 0, 10, 1), Setting.toggle("shadow", "Text shadow", true));
 	}
 
 	/** The shared Saturn panel: dark glass, rounded corners and a hairline border. */
 	private static void panel(Module m, GuiGraphics g, float x, float y, float w, float h) {
-		if (m.get("background").on()) Ui.round(g, x, y, w, h, m.get("radius").index(), m.get("opacity").index() << 24 | 0x0A0E1D);
-		if (m.get("border").on()) Ui.ring(g, x, y, w, h, m.get("radius").index(), 0x30FFFFFF);
+		if (m.get("background").on()) Ui.round(g, x, y, w, h, m.get("radius").index(), m.get("opacity").index() << 24 | 0x130B2B);
+		if (m.get("border").on()) {
+			Ui.ring(g, x, y, w, h, m.get("radius").index(), 0x909D7BFF);
+			Ui.round(g, x + w * 0.3f, y, w * 0.4f, 1, 0.5f, 0xFFF2CE7E);
+			Ui.dot(g, x + w * 0.7f, y + 0.5f, 1.2f, 0xFFF2CE7E);
+		}
 	}
 
 	private static void label(Module m, GuiGraphics g, String text, int x, int y) {
@@ -261,10 +267,10 @@ public final class Modules {
 	private static void key(Module m, GuiGraphics g, String id, boolean down, String name, String small, int x, int y, int w, int h) {
 		float press = Ui.toward("key-" + id, down ? 1 : 0);
 		int pressed = 0xD8000000 | m.get("pressed").argb() & 0xFFFFFF;
-		int idle = m.get("background").on() ? m.get("opacity").index() << 24 | 0x0A0E1D : 0;
+		int idle = m.get("background").on() ? m.get("opacity").index() << 24 | 0x130B2B : 0;
 		int radius = m.get("radius").index();
 		Ui.round(g, x, y, w, h, radius, Ui.mix(idle, pressed, press));
-		if (m.get("border").on()) Ui.ring(g, x, y, w, h, radius, Ui.mix(0x30FFFFFF, 0x90FFFFFF, press));
+		if (m.get("border").on()) Ui.ring(g, x, y, w, h, radius, Ui.mix(0x909D7BFF, 0xFFF2CE7E, press));
 		// Text turns dark on a light pressed key so it stays readable.
 		int light = m.get("pressed").argb();
 		boolean bright = (light >> 16 & 255) * 3 + (light >> 8 & 255) * 6 + (light & 255) > 1300;
