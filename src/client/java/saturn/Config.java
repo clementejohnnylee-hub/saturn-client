@@ -13,9 +13,10 @@ import java.nio.file.Path;
 public final class Config {
 	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("saturn.json");
 
-	private static final int LAYOUT = 2;
+	private static final int LAYOUT = 3;
 	static boolean debugLineAdded;
 	public static boolean customTitle = true;
+	public static boolean badge = true;
 
 	public static void load() {
 		if (!Files.exists(FILE)) {
@@ -27,6 +28,7 @@ public final class Config {
 			if (root.has("debugLineAdded")) debugLineAdded = root.get("debugLineAdded").getAsBoolean();
 			if (root.has("accent")) Ui.accent = root.get("accent").getAsInt();
 			if (root.has("smoothFont")) Ui.smoothFont = root.get("smoothFont").getAsBoolean();
+			if (root.has("badge")) badge = root.get("badge").getAsBoolean();
 			if (root.has("customTitle")) customTitle = root.get("customTitle").getAsBoolean();
 			Wardrobe.clear();
 			if (root.has("cape")) equipOldCape(root.get("cape").getAsInt());
@@ -46,7 +48,11 @@ public final class Config {
 				if (sameLayout && o.has("x")) m.x = clamp(o.get("x").getAsDouble(), 0, 1);
 				if (sameLayout && o.has("y")) m.y = clamp(o.get("y").getAsDouble(), 0, 1);
 				if (o.has("scale")) m.scale = clamp(o.get("scale").getAsDouble(), 0.5, 3);
-				for (Setting s : m.settings) if (o.has(s.id)) s.set(o.get(s.id).getAsDouble());
+				for (Setting s : m.settings) {
+					// The newer panel look replaces the old saved panel style too.
+					boolean panelStyle = s.id.equals("opacity") || s.id.equals("border") || s.id.equals("radius");
+					if (o.has(s.id) && (sameLayout || !panelStyle)) s.set(o.get(s.id).getAsDouble());
+				}
 			}
 		} catch (Exception e) {
 			// A damaged file must never stop the game from starting.
@@ -70,6 +76,7 @@ public final class Config {
 		root.addProperty("accent", Ui.accent);
 		root.addProperty("smoothFont", Ui.smoothFont);
 		root.addProperty("customTitle", customTitle);
+		root.addProperty("badge", badge);
 		JsonObject outfit = new JsonObject();
 		Wardrobe.outfit().forEach((slot, c) -> outfit.addProperty(slot.name(), c.id));
 		root.add("outfit", outfit);

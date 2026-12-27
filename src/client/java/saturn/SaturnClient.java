@@ -5,6 +5,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -83,7 +84,7 @@ public class SaturnClient implements ClientModInitializer {
 
 		DebugScreenEntry entry = (lines, level, clientChunk, serverChunk) -> {
 			long on = Modules.ALL.stream().filter(m -> m.enabled).count();
-			lines.addLine("Saturn Client 2.3: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
+			lines.addLine("Saturn Client 2.4: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
 		};
 		Identifier info = Identifier.fromNamespaceAndPath("saturn", "info");
 		DebugScreenEntries.register(info, entry);
@@ -96,6 +97,7 @@ public class SaturnClient implements ClientModInitializer {
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(SaturnClient::tick);
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Badge.forget());
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Config.save());
 	}
 

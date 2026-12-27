@@ -30,12 +30,12 @@ public final class Modules {
 	public static final List<Module> ALL = new ArrayList<>();
 	private static final long STARTED = System.currentTimeMillis();
 
-	public static final Module KEYSTROKES = hud("keystrokes", "Keystrokes", "Shows movement keys and mouse buttons", true, 0, 0.46, Modules::keystrokes)
+	public static final Module KEYSTROKES = hud("keystrokes", "Keystrokes", "Shows movement keys and mouse buttons", true, 0, 0.52, Modules::keystrokes)
 			.with(Setting.toggle("mouse", "Mouse buttons", true), Setting.toggle("space", "Space bar", true), Setting.color("pressed", "Pressed colour", 0));
 	public static final Module FPS = text("fps", "FPS", "Frames per second", true, 0, 0, m -> List.of(Minecraft.getInstance().getFps() + " FPS"));
-	public static final Module CPS = text("cps", "CPS", "Clicks per second", true, 0, 0.065, m -> List.of(Stats.cps(0) + " | " + Stats.cps(1) + " CPS"));
-	public static final Module PING = text("ping", "Ping", "Delay to the server", true, 0, 0.13, Modules::ping);
-	public static final Module COORDS = text("coords", "Coordinates", "Position, facing and biome", true, 0, 0.195, Modules::coords)
+	public static final Module CPS = text("cps", "CPS", "Clicks per second", true, 0, 0.075, m -> List.of(Stats.cps(0) + " | " + Stats.cps(1) + " CPS"));
+	public static final Module PING = text("ping", "Ping", "Delay to the server", true, 0, 0.15, Modules::ping);
+	public static final Module COORDS = text("coords", "Coordinates", "Position, facing and biome", true, 0, 0.225, Modules::coords)
 			.with(Setting.toggle("facing", "Show facing", true), Setting.toggle("biome", "Show biome", false), Setting.toggle("chunk", "Show chunk", false));
 	public static final Module ARMOR = hud("armor", "Armor Status", "Armor and held item durability", true, 1, 0.58, Modules::armor)
 			.with(Setting.choice("layout", "Layout", 0, "Vertical", "Horizontal"), Setting.choice("durability", "Durability", 0, "Number", "Percent", "Off"), Setting.toggle("held", "Held item", true));
@@ -122,13 +122,13 @@ public final class Modules {
 
 	private static Module hud(String id, String name, String description, boolean enabled, double x, double y, Module.Painter painter) {
 		return add(new Module(id, name, description, HUD, enabled, x, y, painter)).with(Setting.color("color", "Text colour", 0),
-				Setting.toggle("background", "Background", true), Setting.slider("opacity", "Background opacity", 100, 0, 255, 5),
-				Setting.toggle("border", "Thin border", true), Setting.slider("radius", "Corner radius", 3, 0, 10, 1), Setting.toggle("shadow", "Text shadow", true));
+				Setting.toggle("background", "Background", true), Setting.slider("opacity", "Background opacity", 185, 0, 255, 5),
+				Setting.toggle("border", "Thin border", false), Setting.slider("radius", "Corner radius", 4, 0, 10, 1), Setting.toggle("shadow", "Text shadow", true));
 	}
 
 	/** The shared Saturn panel: dark glass, rounded corners and a hairline border. */
 	private static void panel(Module m, GuiGraphics g, float x, float y, float w, float h) {
-		if (m.get("background").on()) Ui.round(g, x, y, w, h, m.get("radius").index(), m.get("opacity").index() << 24 | 0x08080C);
+		if (m.get("background").on()) Ui.round(g, x, y, w, h, m.get("radius").index(), m.get("opacity").index() << 24 | 0x0A0E1D);
 		if (m.get("border").on()) Ui.ring(g, x, y, w, h, m.get("radius").index(), 0x30FFFFFF);
 	}
 
@@ -261,7 +261,7 @@ public final class Modules {
 	private static void key(Module m, GuiGraphics g, String id, boolean down, String name, String small, int x, int y, int w, int h) {
 		float press = Ui.toward("key-" + id, down ? 1 : 0);
 		int pressed = 0xD8000000 | m.get("pressed").argb() & 0xFFFFFF;
-		int idle = m.get("background").on() ? m.get("opacity").index() << 24 | 0x08080C : 0;
+		int idle = m.get("background").on() ? m.get("opacity").index() << 24 | 0x0A0E1D : 0;
 		int radius = m.get("radius").index();
 		Ui.round(g, x, y, w, h, radius, Ui.mix(idle, pressed, press));
 		if (m.get("border").on()) Ui.ring(g, x, y, w, h, radius, Ui.mix(0x30FFFFFF, 0x90FFFFFF, press));

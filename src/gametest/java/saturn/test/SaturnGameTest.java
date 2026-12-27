@@ -65,6 +65,24 @@ public class SaturnGameTest implements FabricClientGameTest {
 				Wardrobe.clear();
 				equip(outfits[0]);
 			});
+			// The badge: the mark has to travel to the server and back, then show by the name and in Tab.
+			context.waitTicks(20);
+			boolean marked = context.computeOnClient(mc -> (mc.player.getEntityData().get(saturn.mixin.AvatarAccessor.saturn$skinLayers()) & saturn.Badge.MARK) != 0);
+			if (!marked) throw new AssertionError("Failed: server passes the Saturn mark on");
+			System.out.println("SATURN CHECK PASSED: server passes the Saturn mark on");
+			context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			context.waitTicks(20);
+			context.takeScreenshot("badge-name");
+			context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			world.getServer().runCommand("scoreboard objectives add saturn dummy");
+			world.getServer().runCommand("scoreboard objectives setdisplay list saturn");
+			context.waitTicks(10);
+			context.getInput().holdKey(o -> o.keyPlayerList);
+			context.waitTicks(10);
+			context.takeScreenshot("badge-tab");
+			context.getInput().releaseKey(o -> o.keyPlayerList);
+			world.getServer().runCommand("scoreboard objectives remove saturn");
+
 			String[] tabs = {"Wings", "Hats", "Capes", "Particles", "Pets", "Accessories"};
 			context.setScreen(() -> new WardrobeScreen(null));
 			context.waitTicks(20);

@@ -148,7 +148,13 @@ public final class MenuScreen extends SaturnScreen {
 			Config.customTitle = !Config.customTitle;
 			Config.save();
 		});
-		return 66;
+		button(g, "Saturn badge by your name: " + (Config.badge ? "ON" : "OFF"), LEFT, y + 68, w, CARD, mouseX, mouseY, () -> {
+			Config.badge = !Config.badge;
+			// Tells the server, so other Saturn players see the change.
+			minecraft.options.broadcastOptions();
+			Config.save();
+		});
+		return 88;
 	}
 
 	@Override
