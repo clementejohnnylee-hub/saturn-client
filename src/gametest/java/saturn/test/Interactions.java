@@ -105,7 +105,7 @@ final class Interactions {
 		context.setScreen(() -> new MenuScreen(null));
 		context.waitTicks(20);
 		click(context, "Wardrobe");
-		check("rail opens the wardrobe", mc -> mc.screen instanceof WardrobeScreen);
+		check("the tab opens the wardrobe", mc -> mc.screen instanceof WardrobeScreen);
 		click(context, "tab:Capes");
 		click(context, "item:cape_nebula");
 		check("trying on does not equip", mc -> Wardrobe.equipped(Cosmetic.Slot.CAPE) == null);
@@ -142,7 +142,7 @@ final class Interactions {
 		click(context, "Boost");
 		click(context, "boost:Turbo");
 		check("boost preset changes render distance", mc -> mc.options.renderDistance().get() == 6);
-		click(context, "All");
+		click(context, "Mods");
 		click(context, "set:keystrokes");
 		click(context, "mouse");
 		check("settings switch works", mc -> !Modules.KEYSTROKES.get("mouse").on());

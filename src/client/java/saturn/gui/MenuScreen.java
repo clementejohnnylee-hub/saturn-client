@@ -14,32 +14,36 @@ import saturn.Ui;
 
 import java.util.Locale;
 
-/** A side rail picks the section; the list beside it scrolls by dragging or the wheel. */
+/** Tabs across the top, category chips and search below, then a grid of mod cards. */
 public final class MenuScreen extends SaturnScreen {
-	private static final String[] SECTIONS = {"All", "HUD", "PvP", "Visual", "Boost", "Style", "Wardrobe"};
-	private static final int RAIL = 76, LEFT = RAIL + 8, LIST = W - LEFT - 8, TOP = 52, BOTTOM = H - 18;
-	private static String section = "All";
+	private static final String[] TABS = {"Mods", "Boost", "Style", "Wardrobe"};
+	private static final String[] FILTERS = {"All", "HUD", "PvP", "Visual"};
+	private static final int LEFT = 8, LIST = W - 16, TOP = 52, BOTTOM = H - 18;
+	private static final int COLUMNS = 4, CARD_W = (LIST - 8 - (COLUMNS - 1) * 4) / COLUMNS, CARD_H = 74;
+	private static String section = "Mods";
+	private static String filter = "All";
 	private String search = "";
 	private Performance applied;
 	private String hint = "";
 
 	public MenuScreen(Screen parent) {
 		super("Saturn Client", parent);
-		section = "All";
+		section = "Mods";
+		filter = "All";
 	}
 
 	@Override
 	void draw(GuiGraphics g, int mouseX, int mouseY) {
-		Ui.round(g, 5, 5, RAIL - 6, H - 10, 9, 0x70000000);
-		Ui.planet(g, RAIL / 2f + 2, 20, 7);
-		Ui.wordmark(g, RAIL / 2f + 2, 33, 7, Ui.accent());
-		for (int i = 0; i < SECTIONS.length; i++) {
-			String name = SECTIONS[i];
-			int y = 48 + i * 24;
-			float on = Ui.toward("rail" + name, name.equals(section) ? 1 : inside(mouseX, mouseY, 10, y, RAIL - 16, 20) ? 0.35f : 0);
-			Ui.round(g, 10, y, RAIL - 16, 20, 7, Ui.alpha(Ui.accent(), (int) (on * 210)));
-			Ui.center(g, name, RAIL / 2 + 2, y + 6, WHITE);
-			zone(name, 10, y, RAIL - 16, 20, () -> {
+		Ui.round(g, 5, 4, W - 10, 22, 9, 0x70000000);
+		Ui.planet(g, 18, 15, 6);
+		Ui.wordmark(g, 52, 11, 7, Ui.accent());
+		for (int i = 0; i < TABS.length; i++) {
+			String name = TABS[i];
+			int x = 92 + i * 60;
+			float on = Ui.toward("tabs" + name, name.equals(section) ? 1 : inside(mouseX, mouseY, x, 7, 56, 16) ? 0.35f : 0);
+			Ui.round(g, x, 7, 56, 16, 7, Ui.alpha(Ui.accent(), (int) (on * 210)));
+			Ui.center(g, name, x + 28, 11, WHITE);
+			zone(name, x, 7, 56, 16, () -> {
 				if (name.equals("Wardrobe")) {
 					minecraft.setScreen(new WardrobeScreen(this));
 					return;
@@ -49,23 +53,35 @@ public final class MenuScreen extends SaturnScreen {
 				scroll = scrollTarget = 0;
 			});
 		}
+		button(g, "Close", W - 48, 7, 40, CARD, mouseX, mouseY, this::onClose);
 
-		button(g, "Edit HUD", LEFT, 7, 62, CARD, mouseX, mouseY, () -> minecraft.setScreen(new HudEditorScreen(this)));
-		button(g, "F3", LEFT + 66, 7, 28, CARD, mouseX, mouseY, () -> {
+		boolean mods = section.equals("Mods") || !search.isEmpty();
+		if (mods) {
+			for (int i = 0; i < FILTERS.length; i++) {
+				String name = FILTERS[i];
+				int x = LEFT + i * 40;
+				button(g, name, x, 31, 37, name.equals(filter) ? Ui.alpha(Ui.accent(), 0xD0) : CARD, mouseX, mouseY, () -> {
+					filter = name;
+					search = "";
+					scroll = scrollTarget = 0;
+				});
+			}
+		}
+		int searchX = mods ? LEFT + 164 : LEFT;
+		int searchW = LEFT + LIST - 100 - searchX;
+		Ui.round(g, searchX, 31, searchW, 16, 7, 0x80000000);
+		String title = switch (section) {
+			case "Boost" -> "FPS Boost - FPS now: " + minecraft.getFps();
+			case "Style" -> "Style";
+			default -> "Type to search..";
+		};
+		Ui.text(g, Ui.trim(search.isEmpty() ? title : "Search: " + search + "_", searchW - 10), searchX + 7, 35, search.isEmpty() ? GREY : WHITE, false);
+		button(g, "Edit HUD", W - 104, 31, 62, CARD, mouseX, mouseY, () -> minecraft.setScreen(new HudEditorScreen(this)));
+		button(g, "F3", W - 38, 31, 30, CARD, mouseX, mouseY, () -> {
 			if (minecraft.level == null) return;
 			minecraft.setScreen(null);
 			minecraft.debugEntries.setOverlayVisible(!minecraft.debugEntries.isOverlayVisible());
 		});
-		button(g, "Close", W - 54, 7, 46, CARD, mouseX, mouseY, this::onClose);
-
-		boolean mods = section.equals("All") || section.equals("HUD") || section.equals("PvP") || section.equals("Visual") || !search.isEmpty();
-		Ui.round(g, LEFT, 29, LIST, 18, 8, 0x80000000);
-		String title = switch (section) {
-			case "Boost" -> "FPS Boost - FPS now: " + minecraft.getFps();
-			case "Style" -> "Style";
-			default -> "Type to search " + section.toLowerCase(Locale.ROOT).replace("all", "all") + " mods..";
-		};
-		Ui.text(g, search.isEmpty() ? title : "Search: " + search + "_", LEFT + 8, 34, search.isEmpty() ? GREY : WHITE, false);
 
 		hint = "";
 		int offset = Math.round(scroll);
@@ -86,34 +102,43 @@ public final class MenuScreen extends SaturnScreen {
 	}
 
 	private int mods(GuiGraphics g, int y, int mouseX, int mouseY) {
-		int cw = (LIST - 10) / 2;
 		int n = 0;
 		for (Module m : Modules.ALL) {
-			boolean inSection = section.equals("All") || m.category.name().equalsIgnoreCase(section);
-			if (search.isEmpty() ? !inSection : !m.name.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT))) continue;
-			int x = LEFT + (n % 2) * (cw + 4);
-			int cy = y + (n / 2) * 38;
+			boolean inFilter = filter.equals("All") || m.category.name().equalsIgnoreCase(filter);
+			if (search.isEmpty() ? !inFilter : !m.name.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT))) continue;
+			int x = LEFT + (n % COLUMNS) * (CARD_W + 4);
+			int cy = y + (n / COLUMNS) * (CARD_H + 4);
 			n++;
-			if (cy > BOTTOM || cy + 34 < TOP) continue;
-			boolean hover = inside(mouseX, mouseY, x, cy, cw, 34) && mouseY >= TOP && mouseY < BOTTOM;
+			if (cy > BOTTOM || cy + CARD_H < TOP) continue;
+			boolean hover = inside(mouseX, mouseY, x, cy, CARD_W, CARD_H) && mouseY >= TOP && mouseY < BOTTOM;
 			if (hover) hint = m.description;
-			Ui.round(g, x, cy, cw, 34, 8, Ui.mix(Ui.CARD, Ui.CARD_HOVER, Ui.toward("card" + m.id, hover ? 1 : 0)));
-			Ui.text(g, Ui.trim(m.name, cw - 38), x + 8, cy + 7, WHITE, false);
-			Ui.text(g, Ui.trim(m.description, cw - 38), x + 8, cy + 20, GREY, false);
-			Ui.toggle(g, x + cw - 28, cy + 5, Ui.toward("on" + m.id, m.enabled ? 1 : 0));
-			zone("mod:" + m.id, x, cy, cw, 34, () -> {
+			Ui.round(g, x, cy, CARD_W, CARD_H, 8, Ui.mix(Ui.CARD, Ui.CARD_HOVER, Ui.toward("card" + m.id, hover ? 1 : 0)));
+			Ui.dot(g, x + CARD_W / 2f, cy + 15, 10, Ui.alpha(Ui.accent(), m.enabled ? 210 : 70));
+			Ui.center(g, initials(m.name), x + CARD_W / 2, cy + 11, WHITE);
+			Ui.center(g, Ui.trim(m.name, CARD_W - 6), x + CARD_W / 2, cy + 29, WHITE);
+
+			boolean options = !m.settings.isEmpty();
+			Ui.round(g, x + 4, cy + 42, CARD_W - 8, 12, 5, Ui.alpha(0xFFFFFF, options ? 30 : 10));
+			Ui.center(g, "Options", x + CARD_W / 2, cy + 44, options ? WHITE : GREY);
+			if (options) zone("set:" + m.id, x + 4, cy + 42, CARD_W - 8, 12, () -> minecraft.setScreen(new SettingsScreen(this, m)));
+
+			float on = Ui.toward("on" + m.id, m.enabled ? 1 : 0);
+			Ui.round(g, x + 4, cy + 57, CARD_W - 8, 13, 5, Ui.mix(OFF, ON, on));
+			Ui.center(g, m.enabled ? "Enabled" : "Disabled", x + CARD_W / 2, cy + 60, WHITE);
+			zone("mod:" + m.id, x + 4, cy + 56, CARD_W - 8, 16, () -> {
 				m.enabled = !m.enabled;
 				SaturnClient.apply(m);
 				Config.save();
 			});
-			if (!m.settings.isEmpty()) {
-				Ui.round(g, x + cw - 28, cy + 21, 22, 9, 4.5f, Ui.OFF);
-				for (int i = -1; i <= 1; i++) Ui.dot(g, x + cw - 17 + i * 5, cy + 25.5f, 1.3f, WHITE);
-				zone("set:" + m.id, x + cw - 32, cy + 19, 30, 15, () -> minecraft.setScreen(new SettingsScreen(this, m)));
-			}
 		}
 		if (n == 0) Ui.center(g, "No mods match", LEFT + LIST / 2, TOP + 50, GREY);
-		return (n + 1) / 2 * 38;
+		return (n + COLUMNS - 1) / COLUMNS * (CARD_H + 4);
+	}
+
+	private static String initials(String name) {
+		String[] words = name.split("[ -]");
+		if (words.length > 1) return "" + words[0].charAt(0) + words[1].charAt(0);
+		return name.substring(0, Math.min(2, name.length()));
 	}
 
 	private int boost(GuiGraphics g, int y, int mouseX, int mouseY) {
