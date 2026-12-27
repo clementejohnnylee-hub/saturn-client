@@ -154,6 +154,16 @@ public final class Modules {
 	public static final Module INVENTORY = hud("inventory", "Inventory HUD", "Your backpack rows on screen", false, 0.5, 0.82, Modules::inventory);
 	public static final Module DAMAGE_TINT = plain("damagetint", "Damage Tint", "Red flash when you are hurt", VISUAL, false);
 
+	public static final Module TIMESTAMPS = plain("timestamps", "Chat Timestamps", "Time before each chat message", VISUAL, false);
+	public static final Module MENTIONS = plain("mentions", "Mention Alerts", "Marks and pings messages with your name", VISUAL, false)
+			.with(Setting.toggle("sound", "Play a sound", true));
+	public static final Module REPEATS = plain("repeats", "Hide Repeats", "Hides a chat message repeated in a row", VISUAL, false);
+	public static final Module TIME = plain("customtime", "Custom Time", "Changes the sky time on your screen only", VISUAL, false)
+			.with(Setting.choice("time", "Time", 1, "Sunrise", "Noon", "Sunset", "Midnight"));
+	public static final Module WEATHER = plain("customweather", "Custom Weather", "Changes the weather on your screen only", VISUAL, false)
+			.with(Setting.choice("weather", "Weather", 0, "Clear", "Rain", "Thunder"));
+	public static final Module WAYPOINTS = text("waypoints", "Waypoints", "B saves a spot, N removes the nearest", false, 1, 0.42, m -> Waypoints.lines());
+
 	private static String words(String id) {
 		StringBuilder out = new StringBuilder();
 		for (String word : id.split("_")) {

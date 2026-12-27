@@ -32,6 +32,13 @@ public class SaturnGameTest implements FabricClientGameTest {
 			});
 			context.waitTicks(40);
 			context.takeScreenshot("hud-all-mods");
+			context.runOnClient(mc -> {
+				var hello = net.minecraft.network.chat.Component.literal("<Friend> hello " + mc.getUser().getName());
+				mc.gui.getChat().addMessage(hello);
+				mc.gui.getChat().addMessage(hello);
+			});
+			context.waitTicks(5);
+			context.takeScreenshot("chat");
 			// Look straight ahead with a clean HUD and photograph outfits in the world from both sides.
 			context.runOnClient(mc -> {
 				mc.options.hideGui = true;

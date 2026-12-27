@@ -36,6 +36,8 @@ public class SaturnClient implements ClientModInitializer {
 	private static KeyMapping zoomKey;
 	private static KeyMapping stopwatchKey;
 	private static KeyMapping copyKey;
+	private static KeyMapping waypointKey;
+	private static KeyMapping removeWaypointKey;
 	private static MobEffectInstance fullbright;
 	private static double zoomLevel = 4;
 	private static float zoomNow = 1;
@@ -54,6 +56,8 @@ public class SaturnClient implements ClientModInitializer {
 		zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.saturn.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
 		stopwatchKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.saturn.stopwatch", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, category));
 		copyKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.saturn.copycoords", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, category));
+		waypointKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.saturn.waypoint", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, category));
+		removeWaypointKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.saturn.removewaypoint", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, category));
 
 		// Under the Tab list, so names stay readable.
 		HudElementRegistry.attachElementBefore(VanillaHudElements.PLAYER_LIST, Identifier.fromNamespaceAndPath("saturn", "hud"), (graphics, delta) -> Hud.render(graphics));
@@ -89,7 +93,7 @@ public class SaturnClient implements ClientModInitializer {
 
 		DebugScreenEntry entry = (lines, level, clientChunk, serverChunk) -> {
 			long on = Modules.ALL.stream().filter(m -> m.enabled).count();
-			lines.addLine("Saturn Client 2.7: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
+			lines.addLine("Saturn Client 2.8: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
 		};
 		Identifier info = Identifier.fromNamespaceAndPath("saturn", "info");
 		DebugScreenEntries.register(info, entry);
@@ -112,6 +116,8 @@ public class SaturnClient implements ClientModInitializer {
 			if (mc.screen == null) mc.setScreen(new MenuScreen(null));
 		}
 		Stats.tick(mc);
+		while (waypointKey.consumeClick()) Waypoints.add(mc);
+		while (removeWaypointKey.consumeClick()) Waypoints.removeNearest(mc);
 		while (stopwatchKey.consumeClick()) Stats.pressStopwatch();
 		while (copyKey.consumeClick()) {
 			if (mc.player == null) continue;

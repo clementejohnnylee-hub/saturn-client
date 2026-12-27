@@ -3,5 +3,7 @@
   "key.saturn.zoom": "Zoom",
   "key.category.saturn.main": "Saturn Client",
   "key.saturn.stopwatch": "Stopwatch",
-  "key.saturn.copycoords": "Copy coordinates"
+  "key.saturn.copycoords": "Copy coordinates",
+  "key.saturn.waypoint": "Save waypoint",
+  "key.saturn.removewaypoint": "Remove nearest waypoint"
 }
