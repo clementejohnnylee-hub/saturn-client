@@ -25,51 +25,37 @@ public final class TitleMenuScreen extends Screen {
 	}
 
 	private int top() {
-		return (int) (height * 0.36);
+		return Math.max(106, (int) (height * 0.44));
 	}
 
 	private int smallX(int i) {
-		return width / 2 - 38 + i * 27;
+		return width / 2 - 40 + i * 29;
 	}
 
 	private int smallY() {
-		return height - 36;
+		return height - 34;
 	}
 
 	@Override
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		g.fillGradient(0, 0, width, height, 0xFF5B27A0, 0xFF2C1260);
-		// Soft clouds of light.
-		long now = System.currentTimeMillis();
-		for (int i = 0; i < 4; i++) {
-			float cx = width * (0.12f + 0.27f * i) + (float) Math.sin(now / 4000.0 + i * 2) * 14;
-			float cy = height * (i % 2 == 0 ? 0.7f : 0.25f) + (float) Math.cos(now / 5000.0 + i) * 10;
-			for (int ring = 6; ring >= 1; ring--) Ui.dot(g, cx, cy, ring * height * 0.055f, i % 2 == 0 ? 0x09C58BFF : 0x0A1A0840);
-		}
-		for (int x = width / 2 % 16; x < width; x += 16) g.fill(x, 0, x + 1, height, 0x0CFFFFFF);
-		for (int y = 8; y < height; y += 16) g.fill(0, y, width, y + 1, 0x0CFFFFFF);
-		// Drifting square stars.
-		for (int i = 0; i < 26; i++) {
-			int x = Math.floorMod(i * 97 + (int) (now / (90 + i * 7)), width + 8) - 4;
-			int y = Math.floorMod(i * 61 + i * i * 13, height);
-			int size = 1 + i % 3 / 2;
-			g.fill(x, y, x + size, y + size, Ui.alpha(i % 2 == 0 ? 0xF0C8FF : 0xD77BFF, 90 + i * 5));
-		}
-		corner(g, 6, 6, 1, 1);
-		corner(g, width - 7, 6, -1, 1);
-		corner(g, 6, height - 7, 1, -1);
-		corner(g, width - 7, height - 7, -1, -1);
-	}
-
-	private static void corner(GuiGraphics g, int x, int y, int dx, int dy) {
-		g.fill(Math.min(x, x + dx * 16), y, Math.max(x, x + dx * 16) + 1, y + 1, 0x90D9A8FF);
-		g.fill(x, Math.min(y, y + dy * 16), x + 1, Math.max(y, y + dy * 16) + 1, 0x90D9A8FF);
+		Ui.sky(g, width, height);
+		Ui.orbits(g, width, height, width * 0.5f, top() * 0.34f, Math.max(120, width * 0.34f));
 	}
 
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		super.render(g, mouseX, mouseY, partialTick);
-		welcome(g);
+		// The planet, then the name in smooth strokes.
+		float bob = (float) Math.sin(System.currentTimeMillis() / 1100.0) * 1.5f;
+		float wordTop = top() - 38;
+		Ui.planet(g, width / 2f, (wordTop - 4) / 2f + bob, Math.min(30, (wordTop - 8) / 3f));
+		float glow = (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 900.0));
+		Ui.wordmark(g, width / 2f, wordTop, 16, Ui.mix(0xFFF2CE7E, 0xFFFFE9BC, glow));
+		String client = "C L I E N T";
+		Ui.text(g, client, width / 2 - Ui.width(client) / 2, top() - 17, 0xFFC9B4FF, false);
+		int side = Ui.width(client) / 2 + 8;
+		Ui.round(g, width / 2f - side - 26, top() - 13, 26, 1, 0.5f, 0x909D7BFF);
+		Ui.round(g, width / 2f + side, top() - 13, 26, 1, 0.5f, 0x909D7BFF);
 
 		int w = buttonWidth();
 		for (int i = 0; i < ITEMS.length; i++) {
@@ -77,60 +63,32 @@ public final class TitleMenuScreen extends Screen {
 			int y = top() + i * 27;
 			float lit = Ui.toward("title" + i, mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 23 ? 1 : 0);
 			boolean quit = i == 2;
-			float grow = lit * 3;
-			Ui.round(g, x - grow, y, w + grow * 2, 23, 5, Ui.mix(quit ? 0xEE2A0C14 : 0xEE0A0E1D, quit ? 0xFF4A1220 : 0xFF171D36, lit));
-			Ui.ring(g, x - grow, y, w + grow * 2, 23, 5, Ui.mix(0x18FFFFFF, quit ? 0xFFFF6B81 : 0xFFD77BFF, lit));
+			float grow = lit * 4;
+			Ui.round(g, x - grow, y, w + grow * 2, 23, 11.5f, Ui.mix(quit ? 0xD8240C20 : 0xD8140E30, quit ? 0xF0501C34 : 0xF02C2058, lit));
+			Ui.ring(g, x - grow, y, w + grow * 2, 23, 11.5f, Ui.mix(quit ? 0x70FF7C96 : 0x709D7BFF, quit ? 0xFFFF9AAE : 0xFFF2CE7E, lit));
+			// A small moon slides in beside the chosen button.
+			Ui.dot(g, x - grow + 12, y + 11.5f, 2.5f * lit, 0xFFF2CE7E);
 			int text = Ui.width(ITEMS[i]);
 			int start = width / 2 - (text + 16) / 2;
-			Icons.draw(g, ITEM_ICONS[i], start + 5, y + 11, 10, 0xFFB9BCD0);
-			Ui.text(g, ITEMS[i], start + 16, y + 7, 0xFFE6E6F0, false);
+			Icons.draw(g, ITEM_ICONS[i], start + 5, y + 11, 10, Ui.mix(0xFFC9B4FF, 0xFFF2CE7E, lit));
+			Ui.text(g, ITEMS[i], start + 16, y + 7, 0xFFF4F1FF, false);
 		}
 
 		for (int i = 0; i < SMALL.length; i++) {
 			int x = smallX(i), y = smallY();
 			boolean hover = mouseX >= x && mouseX < x + 23 && mouseY >= y && mouseY < y + 23;
 			float lit = Ui.toward("small" + i, hover ? 1 : 0);
-			Ui.round(g, x, y - lit * 2, 23, 23, 5, Ui.mix(0xEE0A0E1D, 0xFF171D36, lit));
-			Ui.ring(g, x, y - lit * 2, 23, 23, 5, Ui.mix(0x18FFFFFF, 0xFFD77BFF, lit));
-			Icons.draw(g, SMALL[i], x + 12, y + 11 - Math.round(lit * 2), 12, 0xFFD5D7E6);
-			if (hover) Ui.center(g, SMALL_NAMES[i], width / 2, y - 13, 0xFFF0D8FF);
+			Ui.round(g, x, y - lit * 2, 23, 23, 11.5f, Ui.mix(0xD8140E30, 0xF02C2058, lit));
+			Ui.ring(g, x, y - lit * 2, 23, 23, 11.5f, Ui.mix(0x709D7BFF, 0xFFF2CE7E, lit));
+			Icons.draw(g, SMALL[i], x + 12, y + 11 - Math.round(lit * 2), 12, Ui.mix(0xFFE4DCFF, 0xFFF2CE7E, lit));
+			if (hover) Ui.center(g, SMALL_NAMES[i], width / 2, y - 13, 0xFFF2CE7E);
 		}
 
 		String version = FabricLoader.getInstance().getModContainer("saturn").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
-		Ui.text(g, "Saturn Client 1.21.11 (v" + version + ")", 9, height - 17, 0x90FFFFFF, false);
+		Ui.text(g, "Saturn Client 1.21.11 (v" + version + ")", 6, height - 12, 0x80FFFFFF, false);
 		String note = "Not affiliated with Mojang or Microsoft.";
 		// Kept off narrow screens, where it would run into the buttons.
-		if (width / 2 + 50 < width - 9 - Ui.width(note)) Ui.text(g, note, width - 9 - Ui.width(note), height - 17, 0x90FFFFFF, false);
-	}
-
-	/** The glowing greeting with its underline. */
-	private void welcome(GuiGraphics g) {
-		String title = "Welcome to Saturn Client!";
-		int y = (int) (height * 0.15);
-		float scale = Math.min(1.7f, (width - 30f) / Ui.width(title));
-		float pulse = (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 700.0));
-		g.pose().pushMatrix();
-		g.pose().translate(width / 2f, (float) y);
-		g.pose().scale(scale, scale);
-		int x = -Ui.width(title) / 2;
-		for (int ox = -2; ox <= 2; ox++) {
-			for (int oy = -2; oy <= 2; oy++) {
-				if (ox != 0 || oy != 0) Ui.text(g, title, x + ox, oy, Ui.alpha(0xE070FF, 34 + (int) (pulse * 22)), false);
-			}
-		}
-		Ui.text(g, title, x, 0, 0xFFFDEBFF, false);
-		g.pose().popMatrix();
-
-		float half = Ui.width(title) * scale / 2;
-		float line = y + 11 * scale + 2;
-		Ui.round(g, width / 2f - half, line - 1.5f, half * 2, 4, 2, 0x30E070FF);
-		Ui.round(g, width / 2f - half, line, half * 2, 1, 0.5f, 0xFFE58BFF);
-		Ui.round(g, width / 2f - half - 18, line, 12, 1, 0.5f, 0x80E58BFF);
-		Ui.round(g, width / 2f + half + 6, line, 12, 1, 0.5f, 0x80E58BFF);
-		for (int side = -1; side <= 1; side++) {
-			float size = side == 0 ? 4 : 3;
-			Ui.round(g, width / 2f + side * half - size / 2, line + 0.5f - size / 2, size, size, 0.5f, side == 0 ? 0xFFFFFFFF : 0xFFE58BFF);
-		}
+		if (width / 2 + 50 < width - 6 - Ui.width(note)) Ui.text(g, note, width - 6 - Ui.width(note), height - 12, 0x80FFFFFF, false);
 	}
 
 	@Override

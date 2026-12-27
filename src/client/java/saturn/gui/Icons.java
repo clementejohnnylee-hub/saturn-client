@@ -7,10 +7,10 @@ import net.minecraft.resources.Identifier;
 import saturn.Ui;
 
 /** Small white icons painted in code, on a 0 to 1 grid. */
-public final class Icons {
-	public enum Icon { PERSON, PEOPLE, DOOR, GEAR, SHIRT, GRID, HEART, FOOD, SHIELD, BUBBLE }
+final class Icons {
+	enum Icon { PERSON, PEOPLE, DOOR, GEAR, SHIRT, GRID }
 
-	public static void draw(GuiGraphics g, Icon icon, int cx, int cy, int size, int color) {
+	static void draw(GuiGraphics g, Icon icon, int cx, int cy, int size, int color) {
 		int px = Math.max(8, (int) (size * Minecraft.getInstance().getWindow().getGuiScale()));
 		Identifier id = Ui.image("icon-" + icon + "-" + px, px, px, 4, (x, y) -> inside(icon, x / px, y / px) ? 0xFFFFFFFF : 0);
 		g.blit(RenderPipelines.GUI_TEXTURED, id, cx - size / 2, cy - size / 2, 0f, 0f, size, size, px, px, px, px, color);
@@ -37,13 +37,6 @@ public final class Icons {
 					|| y > 0.16 && y < 0.5 && Math.abs(x - 0.5) < 0.22 + (y - 0.16) * 1.1 && y < 0.62 - Math.abs(x - 0.5) * 0.4;
 			case GRID -> (box(x, y, 0.08, 0.12, 0.28, 0.3) || box(x, y, 0.38, 0.12, 0.92, 0.3) || box(x, y, 0.08, 0.41, 0.28, 0.59)
 					|| box(x, y, 0.38, 0.41, 0.92, 0.59) || box(x, y, 0.08, 0.7, 0.28, 0.88) || box(x, y, 0.38, 0.7, 0.92, 0.88));
-			case HEART -> Math.hypot(x - 0.29, y - 0.34) < 0.25 || Math.hypot(x - 0.71, y - 0.34) < 0.25
-					|| y >= 0.4 && y < 0.94 && Math.abs(x - 0.5) < 0.455 * (0.94 - y) / 0.52;
-			// A drumstick: round meat, a bone and two knobs.
-			case FOOD -> Math.hypot(x - 0.62, y - 0.38) < 0.33 || Math.abs(x + y - 1) < 0.1 && x > 0.16 && x < 0.5
-					|| Math.hypot(x - 0.13, y - 0.76) < 0.11 || Math.hypot(x - 0.25, y - 0.88) < 0.11;
-			case SHIELD -> y > 0.08 && y < 0.5 && Math.abs(x - 0.5) < 0.4 || y >= 0.5 && Math.hypot((x - 0.5) / 0.4, (y - 0.5) / 0.46) < 1;
-			case BUBBLE -> r < 0.46 && r > 0.33 || Math.hypot(x - 0.37, y - 0.36) < 0.1;
 		};
 	}
 

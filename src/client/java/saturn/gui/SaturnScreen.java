@@ -61,8 +61,15 @@ public abstract class SaturnScreen extends Screen {
 		g.pose().pushMatrix();
 		g.pose().translate(originX, originY);
 		g.pose().scale(fit, fit);
-		Ui.round(g, -1, -1, W + 2, H + 2, 13, Ui.alpha(Ui.accent(), 0x70));
-		Ui.round(g, 0, 0, W, H, 12, Ui.PANEL);
+		Ui.round(g, -1, -1, W + 2, H + 2, 15, 0xA09D7BFF);
+		Ui.round(g, 0, 0, W, H, 14, 0xF4100B26);
+		Ui.orbits(g, W, H, W * 0.88f, H * 0.1f, 120);
+		long now = System.currentTimeMillis();
+		for (int i = 0; i < 28; i++) {
+			int twinkle = 50 + (int) (110 * (0.5 + 0.5 * Math.sin(now / 700.0 + i * 1.7)));
+			Ui.dot(g, 8 + i * 131 % (W - 16), 6 + i * 71 % (H - 12), i % 7 == 0 ? 1 : 0.5f, Ui.alpha(0xFFFFFF, twinkle));
+		}
+		Ui.round(g, W * 0.3f, -1, W * 0.4f, 1.5f, 0.75f, 0xFFF2CE7E);
 		draw(g, (int) localX(mouseX), (int) localY(mouseY));
 		g.pose().popMatrix();
 	}

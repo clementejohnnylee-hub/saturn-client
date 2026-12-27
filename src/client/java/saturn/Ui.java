@@ -163,6 +163,30 @@ public final class Ui {
 		g.pose().popMatrix();
 	}
 
+	/** Saturn's rings sweeping across an area, drawn at screen resolution so the curves stay smooth. */
+	public static void orbits(GuiGraphics g, int w, int h, float centreX, float centreY, float radius) {
+		float k = density(g);
+		int pw = Math.max(1, Math.round(w * k)), ph = Math.max(1, Math.round(h * k));
+		double cx = centreX * k, cy = centreY * k, r = radius * k, cos = Math.cos(-0.34), sin = Math.sin(-0.34);
+		// Each band: distance from the centre, width, opacity and colour.
+		double[][] bands = {{1, 0.09, 60, 0xF2CE7E}, {1.14, 0.015, 120, 0xFFE7B0}, {1.27, 0.14, 38, 0x9D7BFF}, {1.52, 0.012, 80, 0xC9B4FF}};
+		Identifier id = image("orbits-" + pw + "x" + ph + "-" + (int) cx + "-" + (int) cy + "-" + (int) r, pw, ph, 1, (x, y) -> {
+			double u = (x - cx) * cos - (y - cy) * sin, v = ((x - cx) * sin + (y - cy) * cos) / 0.34;
+			double d = Math.hypot(u, v);
+			// Screen distance per unit of d, for soft edges one pixel wide.
+			double slope = d < 1 ? 1 : Math.hypot(u, v / 0.34) / d;
+			for (double[] band : bands) {
+				double edge = (band[1] * r / 2 - Math.abs(d - band[0] * r)) / slope + 0.5;
+				if (edge > 0) return (int) (band[2] * Math.min(1, edge)) << 24 | (int) band[3];
+			}
+			return 0;
+		});
+		g.pose().pushMatrix();
+		g.pose().scale(1 / k, 1 / k);
+		g.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0f, 0f, pw, ph, pw, ph);
+		g.pose().popMatrix();
+	}
+
 	public static void dot(GuiGraphics g, float cx, float cy, float radius, int color) {
 		round(g, cx - radius, cy - radius, radius * 2, radius * 2, radius, color);
 	}

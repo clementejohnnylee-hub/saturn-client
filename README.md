@@ -1,4 +1,4 @@
-# Saturn Client 2.5
+# Saturn Client 2.6
 
 Client mod for Minecraft Java 1.21.11 (Fabric), made with Mojo Launcher on Android in mind. Needs Fabric API.
 
@@ -10,7 +10,6 @@ Client mod for Minecraft Java 1.21.11 (Fabric), made with Mojo Launcher on Andro
 - FPS Boost presets, five colour themes, Saturn loading screen and menu sky.
 - Smooth font (Poppins, SIL Open Font License) and anti-aliased shapes.
 - A Saturn badge beside your name and in the Tab list. Other Saturn users are recognised through an unused skin-layer flag the server passes on; you can turn it off under Style.
-- Saturn-themed HUD panels and a smooth hotbar, health, hunger, armor, air and XP bar (turn off with the Saturn Hotbar mod).
 - Vanilla F3 works as usual; the menu also has an F3 button.
 
 Some servers do not allow every feature (for example fullbright or reach display), so check their rules.

@@ -83,21 +83,6 @@ public class SaturnGameTest implements FabricClientGameTest {
 			context.getInput().releaseKey(o -> o.keyPlayerList);
 			world.getServer().runCommand("scoreboard objectives remove saturn");
 
-			// The redrawn bars with real values: items, armor, damage, hunger and experience.
-			context.runOnClient(mc -> Modules.ALL.forEach(saturn.Module::reset));
-			world.getServer().runCommand("gamemode survival @a");
-			world.getServer().runCommand("item replace entity @a hotbar.0 with diamond_sword[damage=900]");
-			world.getServer().runCommand("item replace entity @a hotbar.1 with golden_apple 12");
-			world.getServer().runCommand("item replace entity @a hotbar.2 with cobblestone 64");
-			world.getServer().runCommand("item replace entity @a weapon.offhand with totem_of_undying");
-			world.getServer().runCommand("item replace entity @a armor.chest with iron_chestplate");
-			world.getServer().runCommand("xp set @a 17 levels");
-			world.getServer().runCommand("xp add @a 25 points");
-			world.getServer().runCommand("effect give @a hunger 3 60");
-			world.getServer().runCommand("damage @a 7 minecraft:generic");
-			context.waitTicks(100);
-			context.takeScreenshot("saturn-bars");
-
 			String[] tabs = {"Wings", "Hats", "Capes", "Particles", "Pets", "Accessories"};
 			context.setScreen(() -> new WardrobeScreen(null));
 			context.waitTicks(20);
