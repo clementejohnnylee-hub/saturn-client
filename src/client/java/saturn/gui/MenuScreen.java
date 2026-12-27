@@ -229,6 +229,7 @@ public final class MenuScreen extends SaturnScreen {
 		for (int i = 0; i < points.size(); i++) {
 			int index = i;
 			Ui.text(g, points.get(i), LEFT + 6, y + 4, WHITE, false);
+			button(g, "Share " + points.get(i).split(" ")[0], LEFT + w - 144, y, 70, CARD, mouseX, mouseY, () -> Waypoints.share(index));
 			button(g, "Delete " + points.get(i).split(" ")[0], LEFT + w - 70, y, 70, CARD, mouseX, mouseY, () -> Waypoints.remove(index));
 			y += 20;
 		}

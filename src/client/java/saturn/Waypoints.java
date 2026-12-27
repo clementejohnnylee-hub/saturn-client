@@ -80,6 +80,16 @@ public final class Waypoints {
 		save();
 	}
 
+	/** Posts the entry at this position of {@link #describe()} in chat for others to read. */
+	public static void share(int index) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mc.level == null) return;
+		List<Point> points = here(mc);
+		if (index < 0 || index >= points.size()) return;
+		Point p = points.get(index);
+		mc.player.connection.sendChat("Waypoint at " + p.x() + " " + p.y() + " " + p.z());
+	}
+
 	public static void addHere() {
 		add(Minecraft.getInstance());
 	}

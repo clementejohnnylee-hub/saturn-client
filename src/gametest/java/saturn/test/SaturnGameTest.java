@@ -61,6 +61,25 @@ public class SaturnGameTest implements FabricClientGameTest {
 			context.takeScreenshot("hand-fire");
 			world.getServer().runCommand("execute at @p run setblock ~ ~ ~ air");
 			world.getServer().runCommand("clear @a");
+			// A clear view of the hands: no HUD modules for these shots.
+			context.runOnClient(mc -> Modules.ALL.forEach(m -> m.enabled = !m.isHud()));
+			world.getServer().runCommand("item replace entity @a weapon.mainhand with diamond_sword");
+			world.getServer().runCommand("item replace entity @a weapon.offhand with shield");
+			context.waitTicks(10);
+			context.takeScreenshot("shield-low");
+			context.getInput().holdKey(o -> o.keyUse);
+			context.waitTicks(15);
+			context.takeScreenshot("sword-block");
+			context.getInput().releaseKey(o -> o.keyUse);
+			world.getServer().runCommand("clear @a");
+			world.getServer().runCommand("item replace entity @a weapon.mainhand with golden_apple");
+			context.waitTicks(10);
+			context.getInput().holdKey(o -> o.keyUse);
+			context.waitTicks(12);
+			context.takeScreenshot("eating");
+			context.getInput().releaseKey(o -> o.keyUse);
+			world.getServer().runCommand("clear @a");
+			context.runOnClient(mc -> Modules.ALL.forEach(m -> m.enabled = true));
 			// Look straight ahead with a clean HUD and photograph outfits in the world from both sides.
 			context.runOnClient(mc -> {
 				mc.options.hideGui = true;

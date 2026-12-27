@@ -190,6 +190,11 @@ public final class Modules {
 
 	public static final Module TOOLTIPS = plain("tooltips", "Tooltip Info", "Durability and food values on items", VISUAL, false);
 
+	public static final Module BLOCK_STYLE = plain("blockstyle", "Old Sword Block", "Sword tilts like 1.7 while your shield blocks", VISUAL, false);
+	public static final Module CALM_EATING = plain("calmeating", "Calm Eating", "Food stays still while you eat or drink", VISUAL, false);
+	public static final Module LOW_BOW = plain("lowbow", "Low Bow", "Bows and crossbows sit lower while drawn", VISUAL, false)
+			.with(Setting.slider("amount", "How much lower", 0.15, 0.05, 0.4, 0.05));
+
 	private static String words(String id) {
 		StringBuilder out = new StringBuilder();
 		for (String word : id.split("_")) {
