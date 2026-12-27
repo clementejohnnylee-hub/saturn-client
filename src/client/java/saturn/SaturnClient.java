@@ -20,6 +20,7 @@ import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import saturn.cosmetics.CosmeticLayer;
 import net.minecraft.network.chat.Component;
@@ -97,7 +98,7 @@ public class SaturnClient implements ClientModInitializer {
 
 		DebugScreenEntry entry = (lines, level, clientChunk, serverChunk) -> {
 			long on = Modules.ALL.stream().filter(m -> m.enabled).count();
-			lines.addLine("Saturn Client 2.10: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
+			lines.addLine("Saturn Client 2.11: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
 		};
 		Identifier info = Identifier.fromNamespaceAndPath("saturn", "info");
 		DebugScreenEntries.register(info, entry);
@@ -138,6 +139,9 @@ public class SaturnClient implements ClientModInitializer {
 			if (mc.screen == null) mc.setScreen(new MenuScreen(null));
 		}
 		Stats.tick(mc);
+		// The game's own fog switch: it returns the new state after flipping.
+		boolean fog = !Modules.NO_FOG.enabled;
+		if (FogRenderer.toggleFog() != fog) FogRenderer.toggleFog();
 		while (waypointKey.consumeClick()) Waypoints.add(mc);
 		while (removeWaypointKey.consumeClick()) Waypoints.removeNearest(mc);
 		while (stopwatchKey.consumeClick()) Stats.pressStopwatch();

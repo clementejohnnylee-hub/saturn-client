@@ -178,6 +178,16 @@ public final class Modules {
 		return List.of(s == 0 ? "Time is up!" : String.format(Locale.ROOT, "Timer %d:%02d", s / 60, s % 60));
 	});
 
+	public static final Module NO_FOG = plain("nofog", "No Fog", "Clear air, water and lava (check server rules)", VISUAL, false);
+	public static final Module LOW_FIRE = plain("lowfire", "Low Fire", "Fire covers less of the screen", VISUAL, false)
+			.with(Setting.slider("amount", "How much lower", 0.3, 0.1, 0.5, 0.05));
+	public static final Module CLEAR_WATER = plain("clearwater", "No Water Overlay", "Hides the underwater screen texture", VISUAL, false);
+	public static final Module LOW_SHIELD = plain("lowshield", "Low Shield", "Shield sits lower on your screen", VISUAL, false)
+			.with(Setting.slider("amount", "How much lower", 0.2, 0.05, 0.5, 0.05));
+	public static final Module ITEM_VIEW = plain("itemview", "Item View", "Size and position of items in your hand", VISUAL, false)
+			.with(Setting.slider("size", "Size", 0.8, 0.4, 1.4, 0.05), Setting.slider("side", "Sideways", 0, -0.4, 0.4, 0.05),
+					Setting.slider("height", "Up and down", 0, -0.4, 0.4, 0.05));
+
 	private static String words(String id) {
 		StringBuilder out = new StringBuilder();
 		for (String word : id.split("_")) {

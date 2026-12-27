@@ -2,6 +2,6 @@
 	"required": true,
 	"package": "saturn.mixin",
 	"compatibilityLevel": "JAVA_21",
-	"client": ["GameRendererMixin", "ChatMixin", "SwingMixin", "ItemInHandMixin", "LevelMixin", "KeyMappingMixin", "MouseHandlerMixin", "AvatarRendererMixin", "LoadingOverlayMixin", "PanoramaMixin", "LevelLoadingMixin", "AvatarAccessor", "OptionsMixin", "PlayerTabOverlayMixin", "LivingEntityRendererMixin"],
+	"client": ["GameRendererMixin", "ChatMixin", "SwingMixin", "ScreenEffectMixin", "ItemInHandMixin", "LevelMixin", "KeyMappingMixin", "MouseHandlerMixin", "AvatarRendererMixin", "LoadingOverlayMixin", "PanoramaMixin", "LevelLoadingMixin", "AvatarAccessor", "OptionsMixin", "PlayerTabOverlayMixin", "LivingEntityRendererMixin"],
 	"injectors": { "defaultRequire": 1 }
 }

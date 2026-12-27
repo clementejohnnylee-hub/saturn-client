@@ -54,6 +54,13 @@ public class SaturnGameTest implements FabricClientGameTest {
 			context.takeScreenshot("tools");
 			world.getServer().runCommand("scoreboard objectives remove demo");
 			world.getServer().runCommand("bossbar remove saturn:demo");
+			world.getServer().runCommand("item replace entity @a weapon.mainhand with diamond_sword");
+			world.getServer().runCommand("item replace entity @a weapon.offhand with shield");
+			world.getServer().runCommand("execute at @p run setblock ~ ~ ~ fire");
+			context.waitTicks(10);
+			context.takeScreenshot("hand-fire");
+			world.getServer().runCommand("execute at @p run setblock ~ ~ ~ air");
+			world.getServer().runCommand("clear @a");
 			// Look straight ahead with a clean HUD and photograph outfits in the world from both sides.
 			context.runOnClient(mc -> {
 				mc.options.hideGui = true;
