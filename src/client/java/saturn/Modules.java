@@ -107,6 +107,105 @@ public final class Modules {
 	public static final Module SPARKS = plain("sparks", "Hit Sparks", "Extra hit particles", VISUAL, false);
 	public static final Module TRAIL = plain("trail", "Saturn Trail", "Stars behind you", VISUAL, false);
 
+	public static final Module HEALTH = text("health", "Health", "Health and absorption as numbers", false, 0, 0.3, m -> {
+		LocalPlayer p = Minecraft.getInstance().player;
+		float health = p == null ? 20 : p.getHealth(), extra = p == null ? 0 : p.getAbsorptionAmount();
+		return List.of(String.format(Locale.ROOT, "HP %.1f", health) + (extra > 0 ? String.format(Locale.ROOT, " +%.1f", extra) : ""));
+	});
+	public static final Module HUNGER = text("hunger", "Hunger", "Food level out of 20", false, 0, 0.36, m -> {
+		LocalPlayer p = Minecraft.getInstance().player;
+		return List.of("Food " + (p == null ? 20 : p.getFoodData().getFoodLevel()) + "/20");
+	});
+	public static final Module AIR = text("air", "Breath", "Air left while underwater", false, 0.5, 0.7, m -> {
+		LocalPlayer p = Minecraft.getInstance().player;
+		if (p == null || p.getAirSupply() >= p.getMaxAirSupply()) return List.of();
+		return List.of("Air " + Math.max(0, p.getAirSupply()) * 100 / p.getMaxAirSupply() + "%");
+	});
+	public static final Module BIOME = text("biome", "Biome", "Biome you are in", false, 0, 0.42, m -> {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mc.level == null) return List.of();
+		return mc.level.getBiome(mc.player.blockPosition()).unwrapKey().map(k -> List.of(words(k.identifier().getPath()))).orElse(List.of());
+	});
+	public static final Module WORLD_TIME = text("worldtime", "World Time", "In-game time of day", false, 0.62, 0, m -> {
+		var level = Minecraft.getInstance().level;
+		// Tick 0 is six in the morning.
+		long t = level == null ? 0 : (level.getDayTime() + 6000) % 24000;
+		return List.of(String.format(Locale.ROOT, "%02d:%02d", t / 1000, t % 1000 * 60 / 1000));
+	});
+	public static final Module WORLD_INFO = text("worldinfo", "World Info", "Dimension, weather and difficulty", false, 1, 0.3, m -> {
+		var level = Minecraft.getInstance().level;
+		if (level == null) return List.of();
+		return List.of(words(level.dimension().identifier().getPath()), level.isThundering() ? "Thunder" : level.isRaining() ? "Rain" : "Clear",
+				level.getDifficulty().getDisplayName().getString());
+	});
+	public static final Module TOTEMS = text("totems", "Totem Counter", "Totems you carry", false, 0.68, 0.9, m -> List.of("Totems " + count(Items.TOTEM_OF_UNDYING)));
+	public static final Module ARROWS = text("arrows", "Arrow Counter", "Arrows of every kind", false, 0.82, 0.9,
+			m -> List.of("Arrows " + (count(Items.ARROW) + count(Items.SPECTRAL_ARROW) + count(Items.TIPPED_ARROW))));
+	public static final Module STOPWATCH = text("stopwatch", "Stopwatch", "Stopwatch key starts, stops, then clears", false, 0.5, 0.14, m -> {
+		long ms = Stats.stopwatch();
+		return List.of(String.format(Locale.ROOT, "%d:%02d.%d", ms / 60000, ms / 1000 % 60, ms / 100 % 10));
+	});
+	public static final Module HITS = text("hits", "Hit Counter", "Hits that did damage", false, 0.35, 0.27, m -> List.of(Stats.hits() + " hits"));
+	public static final Module DEATHS = text("deaths", "Death Counter", "Deaths since the game started", false, 0.65, 0.27, m -> List.of("Deaths " + Stats.deaths()));
+	public static final Module WTAPS = text("wtaps", "W-Tap Counter", "Quick sprint resets after a hit", false, 0.65, 0.35, m -> List.of("W-taps " + Stats.wtaps()));
+	public static final Module FPS_GRAPH = graph("fpsgraph", "FPS Graph", 0, 0.2, 0.62);
+	public static final Module PING_GRAPH = graph("pinggraph", "Ping Graph", 1, 0.4, 0.62);
+	public static final Module MEMORY_GRAPH = graph("memorygraph", "Memory Graph", 2, 0.6, 0.62);
+	public static final Module INVENTORY = hud("inventory", "Inventory HUD", "Your backpack rows on screen", false, 0.5, 0.82, Modules::inventory);
+	public static final Module DAMAGE_TINT = plain("damagetint", "Damage Tint", "Red flash when you are hurt", VISUAL, false);
+
+	private static String words(String id) {
+		StringBuilder out = new StringBuilder();
+		for (String word : id.split("_")) {
+			if (!word.isEmpty()) out.append(out.isEmpty() ? "" : " ").append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+		}
+		return out.toString();
+	}
+
+	private static int count(net.minecraft.world.item.Item item) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		int total = 0;
+		if (player != null) {
+			var inv = player.getInventory();
+			for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(item)) total += inv.getItem(i).getCount();
+		}
+		return total;
+	}
+
+	private static Module graph(String id, String name, int series, double x, double y) {
+		return hud(id, name, "Recent history as bars", false, x, y, (m, g, preview) -> {
+			panel(m, g, 0, 0, 68, 34);
+			int[] values = Stats.history(series);
+			int top = 1;
+			for (int v : values) top = Math.max(top, v);
+			// Memory is a percentage, so its scale stays fixed.
+			if (series == 2) top = 100;
+			for (int i = 0; i < values.length; i++) {
+				int bar = values[i] * 19 / top;
+				if (bar > 0) g.fill(4 + i, 31 - bar, 5 + i, 31, Ui.accent());
+			}
+			int now = values[values.length - 1];
+			label(m, g, series == 0 ? now + " FPS" : series == 1 ? now + " ms" : "Mem " + now + "%", 4, 2);
+			return new int[] {68, 34};
+		});
+	}
+
+	private static int[] inventory(Module m, GuiGraphics g, boolean preview) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player == null && !preview) return null;
+		panel(m, g, 0, 0, 166, 58);
+		if (player != null) {
+			// Slots 0 to 8 are the hotbar, which is already on screen.
+			for (int i = 9; i < 36; i++) {
+				int x = 3 + (i - 9) % 9 * 18, y = 3 + (i - 9) / 9 * 18;
+				ItemStack stack = player.getInventory().getItem(i);
+				g.renderItem(stack, x, y);
+				g.renderItemDecorations(Minecraft.getInstance().font, stack, x, y);
+			}
+		}
+		return new int[] {166, 58};
+	}
+
 	private interface Lines {
 		List<String> get(Module module);
 	}

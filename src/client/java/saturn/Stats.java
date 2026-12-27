@@ -21,6 +21,52 @@ public final class Stats {
 	private static int idleTicks;
 	private static int lastHurtTime;
 
+	private static int hits, deaths, wtaps;
+	private static boolean wasDead, wasSprinting;
+	private static long sprintStopped;
+	private static long watchStarted, watchStopped;
+	private static final int[][] HISTORY = new int[3][60];
+
+	static int hits() {
+		return hits;
+	}
+
+	static int deaths() {
+		return deaths;
+	}
+
+	static int wtaps() {
+		return wtaps;
+	}
+
+	/** Oldest first. 0 is FPS, 1 is ping, 2 is memory. */
+	static int[] history(int series) {
+		return HISTORY[series];
+	}
+
+	/** Start, then stop, then clear. */
+	static void pressStopwatch() {
+		long now = System.currentTimeMillis();
+		if (watchStarted == 0) watchStarted = now;
+		else if (watchStopped == 0) watchStopped = now;
+		else watchStarted = watchStopped = 0;
+	}
+
+	static long stopwatch() {
+		if (watchStarted == 0) return 0;
+		return (watchStopped == 0 ? System.currentTimeMillis() : watchStopped) - watchStarted;
+	}
+
+	private static void sample(Minecraft mc) {
+		var info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID());
+		Runtime r = Runtime.getRuntime();
+		int[] now = {mc.getFps(), info == null ? 0 : info.getLatency(), (int) ((r.totalMemory() - r.freeMemory()) * 100 / r.maxMemory())};
+		for (int i = 0; i < now.length; i++) {
+			System.arraycopy(HISTORY[i], 1, HISTORY[i], 0, HISTORY[i].length - 1);
+			HISTORY[i][HISTORY[i].length - 1] = now[i];
+		}
+	}
+
 	/** 0 is attack, 1 is use. */
 	public static void click(int button) {
 		CLICKS[button].add(System.currentTimeMillis());
@@ -88,6 +134,7 @@ public final class Stats {
 		if (target != null) {
 			if (target instanceof LivingEntity living && living.hurtTime > 0) {
 				combo++;
+				hits++;
 				idleTicks = 0;
 				target = null;
 			} else if (--pendingTicks <= 0) {
@@ -96,6 +143,16 @@ public final class Stats {
 		}
 		if ((player.hurtTime > 0 && lastHurtTime == 0) || ++idleTicks > 60) combo = 0;
 		lastHurtTime = player.hurtTime;
+		boolean dead = player.isDeadOrDying();
+		if (dead && !wasDead) deaths++;
+		wasDead = dead;
+		// A W-tap is sprint dropping and coming back within a moment, shortly after a hit.
+		long time = System.currentTimeMillis();
+		boolean sprinting = player.isSprinting();
+		if (wasSprinting && !sprinting) sprintStopped = time;
+		if (!wasSprinting && sprinting && time - sprintStopped < 500 && sinceHit() < 1000) wtaps++;
+		wasSprinting = sprinting;
+		if (player.tickCount % 5 == 0) sample(mc);
 	}
 
 	static double speed() {

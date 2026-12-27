@@ -45,6 +45,9 @@ public final class Hud {
 			g.fillGradient(0, 0, w, h / 5, red, 0x00E02040);
 			g.fillGradient(0, h - h / 5, w, h, 0x00E02040, red);
 		}
+		if (Modules.DAMAGE_TINT.enabled && mc.player.hurtTime > 0) {
+			g.fill(0, 0, w, h, Ui.alpha(0xE02040, Math.min(90, mc.player.hurtTime * 9)));
+		}
 		if (Modules.HIT_MARKER.enabled && Stats.sinceHit() < 180) {
 			int color = Ui.alpha(0xFFFFFF, 255 - (int) Stats.sinceHit());
 			for (float i = 4; i < 7.5f; i += 0.5f) {
