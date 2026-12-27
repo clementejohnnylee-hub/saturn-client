@@ -13,6 +13,9 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
@@ -72,6 +75,16 @@ public class SaturnClient implements ClientModInitializer {
 		});
 
 		Tools.register();
+		ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
+			if (!Modules.TOOLTIPS.enabled) return;
+			if (stack.isDamageableItem()) {
+				lines.add(Component.literal("Durability " + (stack.getMaxDamage() - stack.getDamageValue()) + "/" + stack.getMaxDamage()).withStyle(ChatFormatting.GRAY));
+			}
+			var food = stack.get(DataComponents.FOOD);
+			if (food != null) {
+				lines.add(Component.literal(String.format(java.util.Locale.ROOT, "Food %d, saturation %.1f", food.nutrition(), food.saturation())).withStyle(ChatFormatting.GOLD));
+			}
+		});
 		resizable(VanillaHudElements.SCOREBOARD, Modules.SCOREBOARD, 1, 0.5f);
 		resizable(VanillaHudElements.BOSS_BAR, Modules.BOSS_BAR, 0.5f, 0);
 
@@ -98,7 +111,7 @@ public class SaturnClient implements ClientModInitializer {
 
 		DebugScreenEntry entry = (lines, level, clientChunk, serverChunk) -> {
 			long on = Modules.ALL.stream().filter(m -> m.enabled).count();
-			lines.addLine("Saturn Client 2.11: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
+			lines.addLine("Saturn Client 2.12: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
 		};
 		Identifier info = Identifier.fromNamespaceAndPath("saturn", "info");
 		DebugScreenEntries.register(info, entry);

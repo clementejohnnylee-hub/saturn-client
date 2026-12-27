@@ -135,7 +135,7 @@ public class SaturnGameTest implements FabricClientGameTest {
 			context.setScreen(() -> new SettingsScreen(null, Modules.CROSSHAIR));
 			context.waitTicks(10);
 			context.takeScreenshot("crosshair-settings");
-			for (String section : new String[] {"Boost", "Style"}) {
+			for (String section : new String[] {"Boost", "Style", "Manage"}) {
 				context.setScreen(() -> new MenuScreen(null));
 				context.waitTicks(10);
 				Interactions.click(context, section);

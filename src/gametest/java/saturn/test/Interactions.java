@@ -142,6 +142,12 @@ final class Interactions {
 		click(context, "Boost");
 		click(context, "boost:Turbo");
 		check("boost preset changes render distance", mc -> mc.options.renderDistance().get() == 6);
+		click(context, "Manage");
+		boolean fps = context.computeOnClient(mc -> Modules.FPS.enabled);
+		click(context, "Save 1");
+		context.runOnClient(mc -> Modules.FPS.enabled = !fps);
+		click(context, "Load 1");
+		check("loading a profile brings settings back", mc -> Modules.FPS.enabled == fps);
 		click(context, "Mods");
 		click(context, "set:keystrokes");
 		click(context, "mouse");

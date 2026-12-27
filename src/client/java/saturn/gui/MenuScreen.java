@@ -2,6 +2,7 @@ package saturn.gui;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import org.lwjgl.glfw.GLFW;
@@ -9,14 +10,17 @@ import saturn.Config;
 import saturn.Module;
 import saturn.Modules;
 import saturn.Performance;
+import saturn.Profiles;
+import saturn.Waypoints;
 import saturn.SaturnClient;
 import saturn.Ui;
 
+import java.util.List;
 import java.util.Locale;
 
 /** Tabs across the top, category chips and search below, then a grid of mod cards. */
 public final class MenuScreen extends SaturnScreen {
-	private static final String[] TABS = {"Mods", "Boost", "Style", "Wardrobe"};
+	private static final String[] TABS = {"Mods", "Boost", "Style", "Manage", "Wardrobe"};
 	private static final String[] FILTERS = {"All", "HUD", "PvP", "Visual"};
 	private static final int LEFT = 8, LIST = W - 16, TOP = 52, BOTTOM = H - 18;
 	private static final int COLUMNS = 4, CARD_W = (LIST - 8 - (COLUMNS - 1) * 4) / COLUMNS, CARD_H = 74;
@@ -25,6 +29,7 @@ public final class MenuScreen extends SaturnScreen {
 	private String search = "";
 	private Performance applied;
 	private String hint = "";
+	private boolean confirmReset;
 
 	public MenuScreen(Screen parent) {
 		super("Saturn Client", parent);
@@ -39,11 +44,11 @@ public final class MenuScreen extends SaturnScreen {
 		Ui.wordmark(g, 52, 11, 7, Ui.accent());
 		for (int i = 0; i < TABS.length; i++) {
 			String name = TABS[i];
-			int x = 92 + i * 60;
-			float on = Ui.toward("tabs" + name, name.equals(section) ? 1 : inside(mouseX, mouseY, x, 7, 56, 16) ? 0.35f : 0);
-			Ui.round(g, x, 7, 56, 16, 7, Ui.alpha(Ui.accent(), (int) (on * 210)));
-			Ui.center(g, name, x + 28, 11, WHITE);
-			zone(name, x, 7, 56, 16, () -> {
+			int x = 80 + i * 50;
+			float on = Ui.toward("tabs" + name, name.equals(section) ? 1 : inside(mouseX, mouseY, x, 7, 48, 16) ? 0.35f : 0);
+			Ui.round(g, x, 7, 48, 16, 7, Ui.alpha(Ui.accent(), (int) (on * 210)));
+			Ui.center(g, name, x + 24, 11, WHITE);
+			zone(name, x, 7, 48, 16, () -> {
 				if (name.equals("Wardrobe")) {
 					minecraft.setScreen(new WardrobeScreen(this));
 					return;
@@ -73,6 +78,7 @@ public final class MenuScreen extends SaturnScreen {
 		String title = switch (section) {
 			case "Boost" -> "FPS Boost - FPS now: " + minecraft.getFps();
 			case "Style" -> "Style";
+			case "Manage" -> "Waypoints, profiles and presets";
 			default -> "Type to search..";
 		};
 		Ui.text(g, Ui.trim(search.isEmpty() ? title : "Search: " + search + "_", searchW - 10), searchX + 7, 35, search.isEmpty() ? GREY : WHITE, false);
@@ -89,6 +95,7 @@ public final class MenuScreen extends SaturnScreen {
 		int height;
 		if (mods) height = mods(g, TOP - offset, mouseX, mouseY);
 		else if (section.equals("Boost")) height = boost(g, TOP - offset, mouseX, mouseY);
+		else if (section.equals("Manage")) height = manage(g, TOP - offset, mouseX, mouseY);
 		else height = style(g, TOP - offset, mouseX, mouseY);
 		unclip(g);
 
@@ -180,6 +187,52 @@ public final class MenuScreen extends SaturnScreen {
 			Config.save();
 		});
 		return 88;
+	}
+
+	private int manage(GuiGraphics g, int y, int mouseX, int mouseY) {
+		int start = y;
+		int w = LIST - 8;
+		Ui.text(g, "Profiles", LEFT + 2, y + 2, Ui.accent(), false);
+		y += 14;
+		for (int slot = 1; slot <= 3; slot++) {
+			int n = slot;
+			Ui.text(g, "Profile " + n + (Profiles.exists(n) ? "" : "  (empty)"), LEFT + 6, y + 4, WHITE, false);
+			button(g, "Save " + n, LEFT + w - 124, y, 60, CARD, mouseX, mouseY, () -> Profiles.save(n));
+			button(g, "Load " + n, LEFT + w - 60, y, 60, CARD, mouseX, mouseY, () -> Profiles.load(n));
+			y += 20;
+		}
+
+		Ui.text(g, "HUD presets", LEFT + 2, y + 4, Ui.accent(), false);
+		y += 16;
+		int third = (w - 8) / 3;
+		button(g, "Default", LEFT, y, third, CARD, mouseX, mouseY, () -> Profiles.preset(null));
+		button(g, "Minimal", LEFT + third + 4, y, third, CARD, mouseX, mouseY, () -> Profiles.preset(List.of("fps", "cps", "ping")));
+		button(g, "PvP HUD", LEFT + (third + 4) * 2, y, third, CARD, mouseX, mouseY,
+				() -> Profiles.preset(List.of("keystrokes", "fps", "cps", "ping", "armor", "potions", "target", "reach", "combo")));
+		y += 20;
+		button(g, "Keybinds", LEFT, y, third, CARD, mouseX, mouseY, () -> minecraft.setScreen(new KeyBindsScreen(this, minecraft.options)));
+		// Two taps, so a stray one does not wipe the settings.
+		button(g, confirmReset ? "Tap again" : "Reset all", LEFT + third + 4, y, third, confirmReset ? OFF : CARD, mouseX, mouseY, () -> {
+			if (confirmReset) Profiles.resetAll();
+			confirmReset = !confirmReset;
+		});
+		y += 24;
+
+		Ui.text(g, "Waypoints", LEFT + 2, y + 4, Ui.accent(), false);
+		if (minecraft.level != null) button(g, "Add here", LEFT + w - 60, y, 60, CARD, mouseX, mouseY, Waypoints::addHere);
+		y += 20;
+		List<String> points = Waypoints.describe();
+		if (points.isEmpty()) {
+			Ui.text(g, "No waypoints in this world", LEFT + 6, y + 4, GREY, false);
+			y += 20;
+		}
+		for (int i = 0; i < points.size(); i++) {
+			int index = i;
+			Ui.text(g, points.get(i), LEFT + 6, y + 4, WHITE, false);
+			button(g, "Delete " + points.get(i).split(" ")[0], LEFT + w - 70, y, 70, CARD, mouseX, mouseY, () -> Waypoints.remove(index));
+			y += 20;
+		}
+		return y - start;
 	}
 
 	@Override

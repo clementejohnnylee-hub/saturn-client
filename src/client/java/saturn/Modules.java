@@ -188,6 +188,8 @@ public final class Modules {
 			.with(Setting.slider("size", "Size", 0.8, 0.4, 1.4, 0.05), Setting.slider("side", "Sideways", 0, -0.4, 0.4, 0.05),
 					Setting.slider("height", "Up and down", 0, -0.4, 0.4, 0.05));
 
+	public static final Module TOOLTIPS = plain("tooltips", "Tooltip Info", "Durability and food values on items", VISUAL, false);
+
 	private static String words(String id) {
 		StringBuilder out = new StringBuilder();
 		for (String word : id.split("_")) {

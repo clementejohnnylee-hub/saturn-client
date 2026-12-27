@@ -61,6 +61,29 @@ public final class Waypoints {
 		return out;
 	}
 
+	/** Every waypoint of this world and dimension, nearest first, as text. */
+	public static List<String> describe() {
+		Minecraft mc = Minecraft.getInstance();
+		List<String> out = new ArrayList<>();
+		if (mc.player == null || mc.level == null) return out;
+		for (Point p : here(mc)) out.add("#" + p.number() + "   " + p.x() + " " + p.y() + " " + p.z());
+		return out;
+	}
+
+	/** Removes the entry at this position of {@link #describe()}. */
+	public static void remove(int index) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mc.level == null) return;
+		List<Point> points = here(mc);
+		if (index < 0 || index >= points.size()) return;
+		ALL.remove(points.get(index));
+		save();
+	}
+
+	public static void addHere() {
+		add(Minecraft.getInstance());
+	}
+
 	static void add(Minecraft mc) {
 		if (mc.player == null || mc.level == null) return;
 		int number = 1;
