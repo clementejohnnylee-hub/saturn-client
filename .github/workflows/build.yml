@@ -17,6 +17,13 @@ jobs:
           chmod +x ./gradlew
           set -o pipefail
           ./gradlew build -x runClientGameTest 2>&1 | tee build.log
+      - name: check the release jar uses the real game's names
+        run: |
+          mkdir /tmp/jar && unzip -q build/libs/saturn-client-*.jar -d /tmp/jar
+          if javap -v -p /tmp/jar/saturn/mixin/*.class | grep -E 'net/minecraft/[a-z]+/'; then
+            echo "A mixin still has an unmapped Minecraft name; it would crash in a launcher."
+            exit 1
+          fi
       - name: run the game and take screenshots
         run: |
           set -o pipefail
@@ -40,4 +47,4 @@ jobs:
       - name: publish download
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v2.6.0-build-${{ github.run_number }}" build/libs/saturn-client-2.6.0.jar --target "$GITHUB_SHA" --title "Saturn Client 2.6.0 (build ${{ github.run_number }})" --notes "Minecraft 1.21.11, Fabric. Needs Fabric API."
+        run: gh release create "v2.6.1-build-${{ github.run_number }}" build/libs/saturn-client-2.6.1.jar --target "$GITHUB_SHA" --title "Saturn Client 2.6.1 (build ${{ github.run_number }})" --notes "Minecraft 1.21.11, Fabric. Needs Fabric API."
