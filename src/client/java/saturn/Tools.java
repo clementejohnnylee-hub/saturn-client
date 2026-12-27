@@ -23,6 +23,21 @@ public final class Tools {
 
 	static void register() {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> {
+			dispatcher.register(ClientCommandManager.literal("emote")
+					.then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(context -> {
+						if (!Emotes.play(StringArgumentType.getString(context, "name"))) {
+							context.getSource().sendError(Component.literal("Emotes: " + String.join(", ", Emotes.NAMES) + ", stop"));
+						} else {
+							context.getSource().sendFeedback(Component.literal("Switch to third person to see it"));
+						}
+						return 1;
+					})));
+			dispatcher.register(ClientCommandManager.literal("win").executes(context -> {
+				Stats.win();
+				Modules.WINS.enabled = true;
+				context.getSource().sendFeedback(Component.literal("Wins: " + Stats.wins()));
+				return 1;
+			}));
 			dispatcher.register(ClientCommandManager.literal("calc")
 					.then(ClientCommandManager.argument("sum", StringArgumentType.greedyString()).executes(context -> {
 						String sum = StringArgumentType.getString(context, "sum");

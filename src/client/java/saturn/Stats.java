@@ -114,6 +114,7 @@ public final class Stats {
 	private static void measure() {
 		if (measured == null) return;
 		float lost = healthBefore - measured.getHealth();
+		if (healthBefore > 0 && measured.getHealth() <= 0) kills++;
 		if (lost > 0.05f) {
 			damage = lost;
 			damageAt = System.currentTimeMillis();
@@ -134,6 +135,20 @@ public final class Stats {
 		});
 	}
 
+	private static int kills, wins;
+
+	static int kills() {
+		return kills;
+	}
+
+	static int wins() {
+		return wins;
+	}
+
+	static void win() {
+		wins++;
+	}
+
 	static void attack(Entity entity) {
 		var player = Minecraft.getInstance().player;
 		if (player == null || !(entity instanceof LivingEntity)) return;
@@ -151,7 +166,12 @@ public final class Stats {
 		lastHit = System.currentTimeMillis();
 		if (Modules.SPARKS.enabled && Minecraft.getInstance().level != null) {
 			for (int i = 0; i < 8; i++) {
-				Minecraft.getInstance().level.addParticle(ParticleTypes.ENCHANTED_HIT, entity.getX(), entity.getY(0.6), entity.getZ(),
+				Minecraft.getInstance().level.addParticle(switch (Modules.SPARKS.get("kind").index()) {
+					case 1 -> ParticleTypes.CRIT;
+					case 2 -> ParticleTypes.HEART;
+					case 3 -> ParticleTypes.FLAME;
+					default -> ParticleTypes.ENCHANTED_HIT;
+				}, entity.getX(), entity.getY(0.6), entity.getZ(),
 						(Math.random() - 0.5) * 0.8, Math.random() * 0.4, (Math.random() - 0.5) * 0.8);
 			}
 		}

@@ -11,6 +11,11 @@ import saturn.Module;
 import saturn.Modules;
 import saturn.Performance;
 import saturn.Profiles;
+import saturn.Updates;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import saturn.Waypoints;
 import saturn.SaturnClient;
 import saturn.Ui;
@@ -186,7 +191,17 @@ public final class MenuScreen extends SaturnScreen {
 			minecraft.options.broadcastOptions();
 			Config.save();
 		});
-		return 88;
+		button(g, "Light HUD panels: " + (Config.lightHud ? "ON" : "OFF"), LEFT, y + 90, w, CARD, mouseX, mouseY, () -> {
+			Config.lightHud = !Config.lightHud;
+			Config.save();
+		});
+		int scale = minecraft.options.guiScale().get();
+		button(g, "Game GUI and font size: " + (scale == 0 ? "Auto" : scale), LEFT, y + 112, w, CARD, mouseX, mouseY, () -> {
+			minecraft.options.guiScale().set((scale + 1) % 5);
+			minecraft.options.save();
+			minecraft.resizeDisplay();
+		});
+		return 132;
 	}
 
 	private int manage(GuiGraphics g, int y, int mouseX, int mouseY) {
@@ -233,6 +248,26 @@ public final class MenuScreen extends SaturnScreen {
 			button(g, "Delete " + points.get(i).split(" ")[0], LEFT + w - 70, y, 70, CARD, mouseX, mouseY, () -> Waypoints.remove(index));
 			y += 20;
 		}
+
+		if (minecraft.level == null && !Config.lastServer.isEmpty()) {
+			Ui.text(g, "Quick join", LEFT + 2, y + 4, Ui.accent(), false);
+			y += 16;
+			button(g, Ui.trim("Join " + Config.lastServer, w - 20), LEFT, y, w, CARD, mouseX, mouseY, () -> ConnectScreen.startConnecting(this, minecraft,
+					ServerAddress.parseString(Config.lastServer), new ServerData("Last server", Config.lastServer, ServerData.Type.OTHER), false, null));
+			y += 22;
+		}
+
+		Ui.text(g, "About", LEFT + 2, y + 4, Ui.accent(), false);
+		y += 16;
+		String update = Updates.newer();
+		Ui.text(g, update == null ? "Changes in this version:" : "Version " + update + " is available!", LEFT + 6, y, update == null ? GREY : Ui.accent(), false);
+		y += 12;
+		for (String line : new String[] {"Emotes, bandanas, kill and win counters", "Light HUD, themed hotbar, tab list ping", "Quick join and update notices"}) {
+			Ui.text(g, "- " + line, LEFT + 6, y, WHITE, false);
+			y += 11;
+		}
+		button(g, "Downloads page", LEFT, y + 2, w, CARD, mouseX, mouseY, () -> ConfirmLinkScreen.confirmLinkNow(this, Updates.PAGE));
+		y += 22;
 		return y - start;
 	}
 

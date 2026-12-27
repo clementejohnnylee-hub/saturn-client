@@ -76,6 +76,8 @@ public final class Wardrobe {
 		add("back_crystals", "Orbit Crystals", "Gems that hover behind you.", BACK, LEGENDARY, 0xFFB06CFF, BODY, Shapes::crystals);
 		add("face_kitsune", "Kitsune Mask", "Painted fox spirit mask.", FACE, EPIC, 0xFFD6303F, HEAD, Shapes::kitsune);
 		add("face_visor", "Neon Visor", "A scanning light bar.", FACE, RARE, 0xFF39E8FF, HEAD, Shapes::visor);
+		add("face_bandana", "Face Bandana", "Tied over nose and mouth.", FACE, COMMON, 0xFFB0303C, HEAD, Shapes::bandana);
+		add("hat_headband", "Tail Bandana", "A headband with two loose ends.", HAT, RARE, 0xFF2D6CDF, HEAD, Shapes::headband);
 		add("face_glasses", "Round Specs", "Thin round glasses.", FACE, COMMON, 0xFFC9A465, HEAD, Shapes::glasses);
 		add("halo_angel", "Halo", "A floating ring of light.", HALO, RARE, 0xFFFFE08A, HEAD, Shapes::angelHalo);
 		add("halo_saturn", "Saturn Ring", "Rings and a moon around your head.", HALO, LEGENDARY, 0xFFF2CE7E, HEAD, Shapes::saturnRing);

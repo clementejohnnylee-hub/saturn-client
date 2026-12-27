@@ -75,6 +75,21 @@ public class SaturnClient implements ClientModInitializer {
 		});
 
 		Tools.register();
+		Updates.check();
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			if (client.getCurrentServer() == null) return;
+			Config.lastServer = client.getCurrentServer().ip;
+			Config.save();
+		});
+		HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, vanilla -> (graphics, delta) -> {
+			Minecraft mc = Minecraft.getInstance();
+			if (Modules.HOTBAR.enabled && mc.player != null && !mc.player.isSpectator()) {
+				int x = graphics.guiWidth() / 2 - 94, y = graphics.guiHeight() - 25;
+				Ui.round(graphics, x, y, 188, 25, 6, 0xB0140E30);
+				Ui.ring(graphics, x, y, 188, 25, 6, Ui.accent());
+			}
+			vanilla.render(graphics, delta);
+		});
 		ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
 			if (!Modules.TOOLTIPS.enabled) return;
 			if (stack.isDamageableItem()) {
@@ -111,7 +126,7 @@ public class SaturnClient implements ClientModInitializer {
 
 		DebugScreenEntry entry = (lines, level, clientChunk, serverChunk) -> {
 			long on = Modules.ALL.stream().filter(m -> m.enabled).count();
-			lines.addLine("Saturn Client 2.14: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
+			lines.addLine("Saturn Client 2.15: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
 		};
 		Identifier info = Identifier.fromNamespaceAndPath("saturn", "info");
 		DebugScreenEntries.register(info, entry);

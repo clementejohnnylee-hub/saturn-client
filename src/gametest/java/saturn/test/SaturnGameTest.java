@@ -89,7 +89,25 @@ public class SaturnGameTest implements FabricClientGameTest {
 			world.getServer().runCommand("kill @e[type=pig]");
 			world.getServer().runCommand("clear @a");
 			context.waitTicks(30);
-			context.runOnClient(mc -> Modules.ALL.forEach(m -> m.enabled = true));
+			context.runOnClient(mc -> {
+				Config.lightHud = true;
+				Modules.ALL.forEach(m -> m.enabled = m == Modules.HOTBAR || m == Modules.FPS || m == Modules.COORDS);
+				Wardrobe.clear();
+				equip("face_bandana", "hat_headband");
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+				mc.player.connection.sendCommand("win");
+				mc.player.connection.sendCommand("emote cheer");
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("emote-light");
+			context.runOnClient(mc -> {
+				Config.lightHud = false;
+				saturn.Emotes.play("stop");
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+				Wardrobe.clear();
+				equip("cape_galaxy", "wings_seraph", "hat_crown", "pet_dragon", "aura_runes");
+				Modules.ALL.forEach(m -> m.enabled = true);
+			});
 			// Look straight ahead with a clean HUD and photograph outfits in the world from both sides.
 			context.runOnClient(mc -> {
 				mc.options.hideGui = true;

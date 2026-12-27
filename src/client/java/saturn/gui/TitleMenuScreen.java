@@ -86,6 +86,7 @@ public final class TitleMenuScreen extends Screen {
 
 		String version = FabricLoader.getInstance().getModContainer("saturn").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
 		Ui.text(g, "Saturn Client 1.21.11 (v" + version + ")", 6, height - 12, 0x80FFFFFF, false);
+		if (saturn.Updates.newer() != null) Ui.text(g, "Update available: " + saturn.Updates.newer(), 6, height - 23, 0xFFF2CE7E, false);
 		String note = "Not affiliated with Mojang or Microsoft.";
 		// Kept off narrow screens, where it would run into the buttons.
 		if (width / 2 + 50 < width - 6 - Ui.width(note)) Ui.text(g, note, width - 6 - Ui.width(note), height - 12, 0x80FFFFFF, false);

@@ -294,6 +294,18 @@ final class Shapes {
 		m.box(-4.55, 4.2, -4.6, 0.3, 0.35, 6, c).box(4.25, 4.2, -4.6, 0.3, 0.35, 6, c);
 	}
 
+	static void bandana(Mesh m, double t, int c) {
+		m.box(-4.35, 0.2, -4.45, 8.7, 2.6, 0.45, c).box(-4.45, 1.8, -4.35, 0.4, 1, 8.7, c).box(4.05, 1.8, -4.35, 0.4, 1, 8.7, c).box(-4.35, 1.8, 4.05, 8.7, 1, 0.4, c);
+		m.fan(-4.5, shade(c, 0.85), -3, 0.3, 3, 0.3, 0, -2.4);
+		for (int i = 0; i < 4; i++) m.box(-3 + i * 1.8, 1.2, -4.55, 0.6, 0.6, 0.15, 0xFFF4F1EA);
+	}
+
+	static void headband(Mesh m, double t, int c) {
+		m.box(-4.4, 5.6, -4.45, 8.8, 1.5, 0.45, c).box(-4.45, 5.6, -4.4, 0.45, 1.5, 8.8, c).box(4, 5.6, -4.4, 0.45, 1.5, 8.8, c).box(-4.4, 5.6, 4, 8.8, 1.5, 0.45, c);
+		double sway = Math.sin(t * 3) * 0.7;
+		m.limb(Mesh.v(1, 6.3, 4.5), Mesh.v(2 + sway, 3, 7), 1, 0.7, shade(c, 0.85)).limb(Mesh.v(-1, 6.3, 4.5), Mesh.v(-2 + sway, 2, 6.5), 1, 0.7, shade(c, 0.85));
+	}
+
 	// ---- halos ----
 
 	static void angelHalo(Mesh m, double t, int c) {

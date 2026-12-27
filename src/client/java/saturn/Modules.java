@@ -104,7 +104,8 @@ public final class Modules {
 	public static final Module HIT_MARKER = plain("hitmarker", "Hit Marker", "Flash when you attack", PVP, true);
 	public static final Module LOW_HEALTH = plain("lowhealth", "Low Health Glow", "Red edges at low health", PVP, true);
 	public static final Module TOOL_WARNING = plain("toolwarning", "Low Tool Warning", "Warns before it breaks", PVP, true);
-	public static final Module SPARKS = plain("sparks", "Hit Sparks", "Extra hit particles", VISUAL, false);
+	public static final Module SPARKS = plain("sparks", "Hit Sparks", "Extra hit particles", VISUAL, false)
+			.with(Setting.choice("kind", "Particle", 0, "Magic", "Critical", "Hearts", "Flames"));
 	public static final Module TRAIL = plain("trail", "Saturn Trail", "Stars behind you", VISUAL, false);
 
 	public static final Module HEALTH = text("health", "Health", "Health and absorption as numbers", false, 0, 0.3, m -> {
@@ -201,6 +202,11 @@ public final class Modules {
 			.with(Setting.choice("sound", "Sound", 0, "Ding", "Arrow", "Pling", "Click"), Setting.slider("pitch", "Pitch", 1, 0.5, 2, 0.1));
 	public static final Module DAMAGE_NUMBERS = plain("damagenumbers", "Damage Numbers", "Shows how much your hit took off", PVP, false);
 
+	public static final Module KILLS = text("kills", "Kill Counter", "Mobs and players you finished off", false, 0.35, 0.35, m -> List.of("Kills " + Stats.kills()));
+	public static final Module WINS = text("wins", "Win Counter", "Type /win after each win", false, 0.35, 0.43, m -> List.of("Wins " + Stats.wins()));
+	public static final Module TAB_PING = plain("tabping", "Tab List Ping", "Delay in milliseconds beside each name", VISUAL, false);
+	public static final Module HOTBAR = plain("hotbar", "Saturn Hotbar", "Themed frame around the hotbar", VISUAL, false);
+
 	private static String words(String id) {
 		StringBuilder out = new StringBuilder();
 		for (String word : id.split("_")) {
@@ -274,12 +280,14 @@ public final class Modules {
 
 	/** The shared Saturn panel: dark glass, rounded corners and a hairline border. */
 	private static void panel(Module m, GuiGraphics g, float x, float y, float w, float h) {
-		if (m.get("background").on()) Ui.round(g, x, y, w, h, m.get("radius").index(), m.get("opacity").index() << 24 | 0x0A0E1D);
+		if (m.get("background").on()) Ui.round(g, x, y, w, h, m.get("radius").index(), m.get("opacity").index() << 24 | (Config.lightHud ? 0xEDEBF5 : 0x0A0E1D));
 		if (m.get("border").on()) Ui.ring(g, x, y, w, h, m.get("radius").index(), 0x30FFFFFF);
 	}
 
 	private static void label(Module m, GuiGraphics g, String text, int x, int y) {
-		Ui.text(g, text, x, y, m.get("color").argb(), m.get("shadow").on());
+		// On light panels, white text turns dark so it can be read.
+		boolean dark = Config.lightHud && m.get("background").on() && m.get("color").index() == 0;
+		Ui.text(g, text, x, y, dark ? 0xFF14121C : m.get("color").argb(), !dark && m.get("shadow").on());
 	}
 
 	private static Module text(String id, String name, String description, boolean enabled, double x, double y, Lines lines) {
