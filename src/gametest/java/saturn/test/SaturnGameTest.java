@@ -115,6 +115,7 @@ public class SaturnGameTest implements FabricClientGameTest {
 			});
 			String[][] outfits = {
 					{"cape_galaxy", "wings_seraph", "hat_crown", "pet_dragon", "aura_runes"},
+					{"cape_hole_white"}, {"cape_hole_ember"}, {"cape_frame"}, {"cape_glitch"}, {"cape_void"}, {"cape_burgundy"}, {"cape_spain"},
 					{"wings_demon", "hat_witch", "fx_flames", "aura_flame", "pet_ghost"},
 					{"cape_lava", "wings_dragon", "hat_knight", "fx_magic"},
 					{"wings_monarch", "hat_cat", "face_glasses", "fx_hearts", "pet_shoulderfox"},

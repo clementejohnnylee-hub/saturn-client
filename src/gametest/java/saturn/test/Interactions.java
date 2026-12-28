@@ -43,7 +43,10 @@ final class Interactions {
 		// Menu key, enable button, search.
 		input.pressKey(GLFW.GLFW_KEY_RIGHT_SHIFT);
 		context.waitTicks(20);
-		check("Right Shift opens the menu", mc -> mc.screen instanceof MenuScreen);
+		check("Right Shift opens the hub", mc -> mc.screen instanceof saturn.gui.HubScreen);
+		context.takeScreenshot("hub");
+		click(context, "Mods");
+		check("the hub opens the menu", mc -> mc.screen instanceof MenuScreen);
 		click(context, "mod:keystrokes");
 		check("card disables keystrokes", mc -> !Modules.KEYSTROKES.enabled);
 		click(context, "mod:keystrokes");

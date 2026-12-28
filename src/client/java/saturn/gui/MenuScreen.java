@@ -26,14 +26,18 @@ import java.util.Locale;
 /** Tabs across the top, category chips and search below, then a grid of mod cards. */
 public final class MenuScreen extends SaturnScreen {
 	private static final String[] TABS = {"Mods", "Boost", "Style", "Manage", "Wardrobe"};
+	private static final Icons.Icon[] TAB_ICONS = {Icons.Icon.GRID, Icons.Icon.BOLT, Icons.Icon.GEAR, Icons.Icon.FOLDER, Icons.Icon.SHIRT};
 	private static final String[] FILTERS = {"All", "HUD", "PvP", "Visual"};
-	private static final int LEFT = 8, LIST = W - 16, TOP = 52, BOTTOM = H - 18;
-	private static final int COLUMNS = 4, CARD_W = (LIST - 8 - (COLUMNS - 1) * 4) / COLUMNS, CARD_H = 74;
+	private static final int RAIL = 32, LEFT = RAIL + 8, LIST = W - LEFT - 4, TOP = 54, BOTTOM = H - 16;
+	private static final int COLUMNS = 3, CARD_W = (LIST - 8 - (COLUMNS - 1) * 5) / COLUMNS, CARD_H = 52;
+	/** The menu itself stays black and white; the theme colour is for the HUD. */
+	private static final int LIT = 0xFFF2F2F5, INK = 0xFF15161A, OFF_TRACK = 0xFF55565F;
 	private static String section = "Mods";
 	private static String filter = "All";
 	private String search = "";
 	private Performance applied;
 	private String hint = "";
+	private String railHint = "";
 	private boolean confirmReset;
 
 	public MenuScreen(Screen parent) {
@@ -44,57 +48,47 @@ public final class MenuScreen extends SaturnScreen {
 
 	@Override
 	void draw(GuiGraphics g, int mouseX, int mouseY) {
-		Ui.round(g, 5, 4, W - 10, 22, 9, 0x70000000);
-		Ui.planet(g, 18, 15, 6);
-		Ui.wordmark(g, 52, 11, 7, Ui.accent());
-		for (int i = 0; i < TABS.length; i++) {
-			String name = TABS[i];
-			int x = 80 + i * 50;
-			float on = Ui.toward("tabs" + name, name.equals(section) ? 1 : inside(mouseX, mouseY, x, 7, 48, 16) ? 0.35f : 0);
-			Ui.round(g, x, 7, 48, 16, 7, Ui.alpha(Ui.accent(), (int) (on * 210)));
-			Ui.center(g, name, x + 24, 11, WHITE);
-			zone(name, x, 7, 48, 16, () -> {
-				if (name.equals("Wardrobe")) {
-					minecraft.setScreen(new WardrobeScreen(this));
-					return;
-				}
-				section = name;
-				search = "";
-				scroll = scrollTarget = 0;
-			});
-		}
-		button(g, "Close", W - 48, 7, 40, CARD, mouseX, mouseY, this::onClose);
-
+		railHint = "";
+		rail(g, mouseX, mouseY);
 		boolean mods = section.equals("Mods") || !search.isEmpty();
-		if (mods) {
-			for (int i = 0; i < FILTERS.length; i++) {
-				String name = FILTERS[i];
-				int x = LEFT + i * 40;
-				button(g, name, x, 31, 37, name.equals(filter) ? Ui.alpha(Ui.accent(), 0xD0) : CARD, mouseX, mouseY, () -> {
-					filter = name;
-					search = "";
-					scroll = scrollTarget = 0;
-				});
-			}
-		}
-		int searchX = mods ? LEFT + 164 : LEFT;
-		int searchW = LEFT + LIST - 100 - searchX;
-		Ui.round(g, searchX, 31, searchW, 16, 7, 0x80000000);
-		String title = switch (section) {
-			case "Boost" -> "FPS Boost - FPS now: " + minecraft.getFps();
-			case "Style" -> "Style";
-			case "Manage" -> "Waypoints, profiles and presets";
-			default -> "Type to search..";
+
+		String heading = mods ? "Mods" : section.equals("Boost") ? "FPS Boost" : section;
+		g.pose().pushMatrix();
+		g.pose().translate(LEFT, 7);
+		g.pose().scale(1.5f, 1.5f);
+		Ui.text(g, heading, 0, 0, WHITE, false);
+		g.pose().popMatrix();
+		long on = Modules.ALL.stream().filter(m -> m.enabled).count();
+		String under = mods ? on + " of " + Modules.ALL.size() + " enabled" : switch (section) {
+			case "Boost" -> "FPS now: " + minecraft.getFps();
+			case "Style" -> "Theme, font and menus";
+			default -> "Waypoints, profiles and presets";
 		};
-		Ui.text(g, Ui.trim(search.isEmpty() ? title : "Search: " + search + "_", searchW - 10), searchX + 7, 35, search.isEmpty() ? GREY : WHITE, false);
-		button(g, "Edit HUD", W - 104, 31, 62, CARD, mouseX, mouseY, () -> minecraft.setScreen(new HudEditorScreen(this)));
-		button(g, "F3", W - 38, 31, 30, CARD, mouseX, mouseY, () -> {
+		Ui.text(g, under, LEFT, 22, GREY, false);
+
+		int searchX = W - 132;
+		Ui.round(g, searchX, 9, 124, 17, 8, 0x1AFFFFFF);
+		Icons.draw(g, Icons.Icon.SEARCH, searchX + 10, 17, 8, search.isEmpty() ? GREY : WHITE);
+		Ui.text(g, Ui.trim(search.isEmpty() ? "Type to search" : search + "_", 100), searchX + 19, 14, search.isEmpty() ? GREY : WHITE, false);
+		chip(g, "F3", searchX - 32, 9, 26, false, mouseX, mouseY, () -> {
 			if (minecraft.level == null) return;
 			minecraft.setScreen(null);
 			minecraft.debugEntries.setOverlayVisible(!minecraft.debugEntries.isOverlayVisible());
 		});
+		if (mods) {
+			int x = LEFT;
+			for (String name : FILTERS) {
+				int w = Ui.width(name) + 18;
+				chip(g, name, x, 34, w, name.equals(filter), mouseX, mouseY, () -> {
+					filter = name;
+					search = "";
+					scroll = scrollTarget = 0;
+				});
+				x += w + 5;
+			}
+		}
 
-		hint = "";
+		hint = railHint;
 		int offset = Math.round(scroll);
 		clip(g, LEFT, TOP, LIST, BOTTOM);
 		int height;
@@ -108,9 +102,46 @@ public final class MenuScreen extends SaturnScreen {
 		if (maxScroll > 0) {
 			float track = BOTTOM - TOP;
 			float thumb = Math.max(18, track * track / (track + maxScroll));
-			Ui.round(g, W - 6, TOP + (track - thumb) * Math.min(1, scroll / maxScroll), 3, thumb, 1.5f, Ui.accent());
+			Ui.round(g, W - 6, TOP + (track - thumb) * Math.min(1, scroll / maxScroll), 3, thumb, 1.5f, 0x90FFFFFF);
 		}
-		Ui.center(g, hint.isEmpty() ? "Drag the list to scroll" : hint, LEFT + LIST / 2, H - 13, GREY);
+		Ui.center(g, Ui.trim(hint.isEmpty() ? "Drag the list to scroll" : hint, LIST), LEFT + LIST / 2, H - 12, GREY);
+	}
+
+	/** The icon bar down the left side. */
+	private void rail(GuiGraphics g, int mouseX, int mouseY) {
+		Ui.round(g, 4, 4, RAIL - 4, H - 8, 9, 0x14FFFFFF);
+		Icons.draw(g, Icons.Icon.PLANET, 18, 18, 18, WHITE);
+		for (int i = 0; i < TABS.length; i++) {
+			String name = TABS[i];
+			railButton(g, name, TAB_ICONS[i], 36 + i * 26, name.equals(section), mouseX, mouseY, () -> {
+				if (name.equals("Wardrobe")) {
+					minecraft.setScreen(new WardrobeScreen(this));
+					return;
+				}
+				section = name;
+				search = "";
+				scroll = scrollTarget = 0;
+			});
+		}
+		railButton(g, "Edit HUD", Icons.Icon.MOVE, 36 + TABS.length * 26, false, mouseX, mouseY, () -> minecraft.setScreen(new HudEditorScreen(this)));
+		railButton(g, "Close", Icons.Icon.CLOSE, H - 30, false, mouseX, mouseY, this::onClose);
+	}
+
+	private void railButton(GuiGraphics g, String id, Icons.Icon icon, int y, boolean chosen, int mouseX, int mouseY, Runnable action) {
+		boolean hover = inside(mouseX, mouseY, 7, y, 22, 22);
+		float lit = Ui.toward("rail" + id, chosen ? 1 : 0);
+		Ui.round(g, 7, y, 22, 22, 7, Ui.mix(hover ? 0x30FFFFFF : 0x00FFFFFF, LIT, lit));
+		Icons.draw(g, icon, 18, y + 11, 12, Ui.mix(0xFFD6D7DD, INK, lit));
+		if (hover) railHint = id;
+		zone(id, 7, y, 22, 22, action);
+	}
+
+	/** A pill shaped button, filled white when chosen. */
+	private void chip(GuiGraphics g, String name, int x, int y, int w, boolean chosen, int mouseX, int mouseY, Runnable action) {
+		float lit = Ui.toward("chip" + name, chosen ? 1 : 0);
+		Ui.round(g, x, y, w, 16, 8, Ui.mix(inside(mouseX, mouseY, x, y, w, 16) ? 0x34FFFFFF : 0x1AFFFFFF, LIT, lit));
+		Ui.center(g, name, x + w / 2, y + 4, Ui.mix(WHITE, INK, lit));
+		zone(name, x, y, w, 16, action);
 	}
 
 	private int mods(GuiGraphics g, int y, int mouseX, int mouseY) {
@@ -118,39 +149,63 @@ public final class MenuScreen extends SaturnScreen {
 		for (Module m : Modules.ALL) {
 			boolean inFilter = filter.equals("All") || m.category.name().equalsIgnoreCase(filter);
 			if (search.isEmpty() ? !inFilter : !m.name.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT))) continue;
-			int x = LEFT + (n % COLUMNS) * (CARD_W + 4);
-			int cy = y + (n / COLUMNS) * (CARD_H + 4);
+			int x = LEFT + (n % COLUMNS) * (CARD_W + 5);
+			int cy = y + (n / COLUMNS) * (CARD_H + 5);
 			n++;
 			if (cy > BOTTOM || cy + CARD_H < TOP) continue;
 			boolean hover = inside(mouseX, mouseY, x, cy, CARD_W, CARD_H) && mouseY >= TOP && mouseY < BOTTOM;
 			if (hover) hint = m.description;
-			Ui.round(g, x, cy, CARD_W, CARD_H, 8, Ui.mix(Ui.CARD, Ui.CARD_HOVER, Ui.toward("card" + m.id, hover ? 1 : 0)));
-			Ui.dot(g, x + CARD_W / 2f, cy + 15, 10, Ui.alpha(Ui.accent(), m.enabled ? 210 : 70));
-			Ui.center(g, initials(m.name), x + CARD_W / 2, cy + 11, WHITE);
-			Ui.center(g, Ui.trim(m.name, CARD_W - 6), x + CARD_W / 2, cy + 29, WHITE);
-
-			boolean options = !m.settings.isEmpty();
-			Ui.round(g, x + 4, cy + 42, CARD_W - 8, 12, 5, Ui.alpha(0xFFFFFF, options ? 30 : 10));
-			Ui.center(g, "Options", x + CARD_W / 2, cy + 44, options ? WHITE : GREY);
-			if (options) zone("set:" + m.id, x + 4, cy + 42, CARD_W - 8, 12, () -> minecraft.setScreen(new SettingsScreen(this, m)));
-
 			float on = Ui.toward("on" + m.id, m.enabled ? 1 : 0);
-			Ui.round(g, x + 4, cy + 57, CARD_W - 8, 13, 5, Ui.mix(OFF, ON, on));
-			Ui.center(g, m.enabled ? "Enabled" : "Disabled", x + CARD_W / 2, cy + 60, WHITE);
-			zone("mod:" + m.id, x + 4, cy + 56, CARD_W - 8, 16, () -> {
+			// Cards that are on get a bright edge.
+			Ui.round(g, x, cy, CARD_W, CARD_H, 9, Ui.mix(0x14FFFFFF, 0xB0FFFFFF, on));
+			Ui.round(g, x + 1, cy + 1, CARD_W - 2, CARD_H - 2, 8,
+					Ui.mix(Ui.mix(Ui.CARD, 0xFF2D2E35, on), 0xFF363740, Ui.toward("card" + m.id, hover ? 0.6f : 0)));
+			Ui.round(g, x + 5, cy + 5, 18, 18, 6, Ui.mix(0x1CFFFFFF, 0x50FFFFFF, on));
+			Icons.draw(g, icon(m), x + 14, cy + 14, 11, WHITE);
+			Ui.text(g, Ui.trim(m.name, CARD_W - 31), x + 27, cy + 10, WHITE, false);
+			Ui.text(g, Ui.trim(m.description, CARD_W - 12), x + 6, cy + 26, GREY, false);
+			zone("mod:" + m.id, x, cy, CARD_W, CARD_H, () -> {
 				m.enabled = !m.enabled;
 				SaturnClient.apply(m);
 				Config.save();
 			});
+
+			if (!m.settings.isEmpty()) {
+				Icons.draw(g, Icons.Icon.SLIDERS, x + 12, cy + 42, 9, hover ? WHITE : GREY);
+				zone("set:" + m.id, x + 3, cy + 35, 20, 15, () -> minecraft.setScreen(new SettingsScreen(this, m)));
+			}
+			int sx = x + CARD_W - 27;
+			Ui.round(g, sx, cy + 36, 22, 12, 6, Ui.mix(OFF_TRACK, LIT, on));
+			Ui.dot(g, sx + 6 + 10 * on, cy + 42, 4.5f, Ui.mix(WHITE, INK, on));
 		}
 		if (n == 0) Ui.center(g, "No mods match", LEFT + LIST / 2, TOP + 50, GREY);
-		return (n + COLUMNS - 1) / COLUMNS * (CARD_H + 4);
+		return (n + COLUMNS - 1) / COLUMNS * (CARD_H + 5);
 	}
 
-	private static String initials(String name) {
-		String[] words = name.split("[ -]");
-		if (words.length > 1) return "" + words[0].charAt(0) + words[1].charAt(0);
-		return name.substring(0, Math.min(2, name.length()));
+	/** The picture on a mod's card. */
+	private static Icons.Icon icon(Module m) {
+		return switch (m.id) {
+			case "armor", "lowshield", "totems" -> Icons.Icon.SHIELD;
+			case "day", "worldtime", "session" -> Icons.Icon.CALENDAR;
+			case "keystrokes", "cps", "wtaps" -> Icons.Icon.KEYS;
+			case "potions", "sparks", "trail", "hitcolor", "lowfire", "lowhealth" -> Icons.Icon.SPARK;
+			case "sprint", "sneak", "sprintstatus", "speed", "swingspeed", "noswap" -> Icons.Icon.WIND;
+			case "fps", "fpsgraph", "pinggraph", "memorygraph" -> Icons.Icon.CHART;
+			case "tabping", "server", "held", "items", "tooltips", "inventory", "arrows" -> Icons.Icon.TAG;
+			case "memory", "tps", "entities", "reach" -> Icons.Icon.PULSE;
+			case "clock", "timer", "stopwatch", "customtime" -> Icons.Icon.CLOCK;
+			case "angle", "itemview" -> Icons.Icon.CAMERA;
+			case "nofog", "customweather", "clearwater", "biome", "worldinfo" -> Icons.Icon.CLOUD;
+			case "zoom" -> Icons.Icon.ZOOM;
+			case "coords", "direction", "waypoints", "death" -> Icons.Icon.AXES;
+			case "fullbright", "light" -> Icons.Icon.SUN;
+			case "ping", "scoreboard", "bossbar", "hotbar" -> Icons.Icon.BARS;
+			case "crosshair", "target", "hitmarker" -> Icons.Icon.CROSSHAIR;
+			case "health", "hunger", "air", "saturation", "calmeating" -> Icons.Icon.HEART;
+			case "timestamps", "mentions", "repeats" -> Icons.Icon.CHAT;
+			default -> m.category == Module.Category.PVP ? Icons.Icon.SWORD
+					: m.category == Module.Category.VISUAL ? Icons.Icon.EYE : Icons.Icon.GRID;
+		};
 	}
 
 	private int boost(GuiGraphics g, int y, int mouseX, int mouseY) {
@@ -159,7 +214,7 @@ public final class MenuScreen extends SaturnScreen {
 			boolean on = p == applied;
 			float lit = Ui.toward("boost" + p, on || inside(mouseX, mouseY, LEFT, y, LIST - 8, 34) ? 1 : 0);
 			Ui.round(g, LEFT, y, LIST - 8, 34, 8, Ui.mix(Ui.CARD, Ui.CARD_HOVER, lit));
-			Ui.round(g, LEFT + 6, y + 8, 3, 18, 1.5f, on ? Ui.accent() : Ui.OFF);
+			Ui.round(g, LEFT + 6, y + 8, 3, 18, 1.5f, on ? LIT : Ui.OFF);
 			Ui.text(g, p.label + (on ? "  - applied" : ""), LEFT + 15, y + 7, WHITE, false);
 			Ui.text(g, p.about, LEFT + 15, y + 20, GREY, false);
 			zone("boost:" + p.label, LEFT, y, LIST - 8, 34, () -> {
@@ -173,7 +228,7 @@ public final class MenuScreen extends SaturnScreen {
 
 	private int style(GuiGraphics g, int y, int mouseX, int mouseY) {
 		int w = LIST - 8;
-		button(g, "Theme: " + Ui.ACCENT_NAMES[Math.floorMod(Ui.accent, Ui.ACCENT_NAMES.length)], LEFT, y + 2, w, Ui.alpha(Ui.accent(), 0xC0), mouseX, mouseY, () -> {
+		button(g, "Theme: " + Ui.ACCENT_NAMES[Math.floorMod(Ui.accent, Ui.ACCENT_NAMES.length)], LEFT, y + 2, w, Ui.alpha(Ui.accent(), 0x90), mouseX, mouseY, () -> {
 			Ui.accent = (Ui.accent + 1) % Ui.ACCENT_NAMES.length;
 			Config.save();
 		});
@@ -207,7 +262,7 @@ public final class MenuScreen extends SaturnScreen {
 	private int manage(GuiGraphics g, int y, int mouseX, int mouseY) {
 		int start = y;
 		int w = LIST - 8;
-		Ui.text(g, "Profiles", LEFT + 2, y + 2, Ui.accent(), false);
+		Ui.text(g, "Profiles", LEFT + 2, y + 2, WHITE, false);
 		y += 14;
 		for (int slot = 1; slot <= 3; slot++) {
 			int n = slot;
@@ -217,7 +272,7 @@ public final class MenuScreen extends SaturnScreen {
 			y += 20;
 		}
 
-		Ui.text(g, "HUD presets", LEFT + 2, y + 4, Ui.accent(), false);
+		Ui.text(g, "HUD presets", LEFT + 2, y + 4, WHITE, false);
 		y += 16;
 		int third = (w - 8) / 3;
 		button(g, "Default", LEFT, y, third, CARD, mouseX, mouseY, () -> Profiles.preset(null));
@@ -233,7 +288,7 @@ public final class MenuScreen extends SaturnScreen {
 		});
 		y += 24;
 
-		Ui.text(g, "Waypoints", LEFT + 2, y + 4, Ui.accent(), false);
+		Ui.text(g, "Waypoints", LEFT + 2, y + 4, WHITE, false);
 		if (minecraft.level != null) button(g, "Add here", LEFT + w - 60, y, 60, CARD, mouseX, mouseY, Waypoints::addHere);
 		y += 20;
 		List<String> points = Waypoints.describe();
@@ -250,19 +305,19 @@ public final class MenuScreen extends SaturnScreen {
 		}
 
 		if (minecraft.level == null && !Config.lastServer.isEmpty()) {
-			Ui.text(g, "Quick join", LEFT + 2, y + 4, Ui.accent(), false);
+			Ui.text(g, "Quick join", LEFT + 2, y + 4, WHITE, false);
 			y += 16;
 			button(g, Ui.trim("Join " + Config.lastServer, w - 20), LEFT, y, w, CARD, mouseX, mouseY, () -> ConnectScreen.startConnecting(this, minecraft,
 					ServerAddress.parseString(Config.lastServer), new ServerData("Last server", Config.lastServer, ServerData.Type.OTHER), false, null));
 			y += 22;
 		}
 
-		Ui.text(g, "About", LEFT + 2, y + 4, Ui.accent(), false);
+		Ui.text(g, "About", LEFT + 2, y + 4, WHITE, false);
 		y += 16;
 		String update = Updates.newer();
 		Ui.text(g, update == null ? "Changes in this version:" : "Version " + update + " is available!", LEFT + 6, y, update == null ? GREY : Ui.accent(), false);
 		y += 12;
-		for (String line : new String[] {"Emotes, bandanas, kill and win counters", "Light HUD, themed hotbar, tab list ping", "Quick join and update notices"}) {
+		for (String line : new String[] {"New black and white menu with a side bar", "Mod cards with icons and switches", "New capes, including flags"}) {
 			Ui.text(g, "- " + line, LEFT + 6, y, WHITE, false);
 			y += 11;
 		}

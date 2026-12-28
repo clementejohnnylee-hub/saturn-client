@@ -19,8 +19,8 @@ import java.util.Map;
  * edges, so nothing shows the blocky steps of the normal GUI scale.
  */
 public final class Ui {
-	public static final int WHITE = 0xFFFFFFFF, MUTED = 0xFFA6A3C4, PANEL = 0xEE0F0D20, CARD = 0xFF1B1834,
-			CARD_HOVER = 0xFF2A254E, OFF = 0xFF3A3460;
+	public static final int WHITE = 0xFFFFFFFF, MUTED = 0xFF9FA0A9, PANEL = 0xEE0F1013, CARD = 0xFF1D1E23,
+			CARD_HOVER = 0xFF2C2D34, OFF = 0xFF41424B;
 	public static final String[] ACCENT_NAMES = {"Saturn gold", "Ring purple", "Titan teal", "Nebula rose", "Neptune blue"};
 	private static final int[] ACCENTS = {0xFFD9A84E, 0xFF9D7BFF, 0xFF35B8AE, 0xFFE0679B, 0xFF4F8DF7};
 	public static int accent;

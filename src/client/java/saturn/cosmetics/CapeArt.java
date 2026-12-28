@@ -77,6 +77,51 @@ public final class CapeArt {
 				}
 				return speck(x, y, 17) ? 0xFFFFFFFF : out;
 			}
+			case "cape_hole_white", "cape_hole_ember" -> {
+				// A tilted disc of light round a dark centre, with the far side bent over the top.
+				double u = dx * 0.966 + dy * 0.259, v = dy * 0.966 - dx * 0.259;
+				double disc = Math.hypot(u / 4.6, v / 1.05);
+				if (disc < 1 && disc > 0.42 && (v > 0 || d > 2.3)) return Ui.mix(c, 0xFFFFFFFF, (float) Math.max(0, 1 - disc));
+				if (d < 1.55) return 0xFF000000;
+				if (d < 2.15 || v < 0 && d > 2.7 && d < 3.05) return c;
+				return speck(x, y, 29) ? 0xFF6E6E7A : 0xFF08080C;
+			}
+			case "cape_frame" -> {
+				double edge = Math.min(Math.min(lx, 10 - lx), Math.min(ly, 16 - ly));
+				if (edge > 0.8 && edge < 1.8) return c;
+				double diamond = Math.abs(dx) + Math.abs(dy) * 0.7;
+				if (diamond < 1.2 || diamond > 2.3 && diamond < 3.1) return c;
+				return 0xFF0D0608;
+			}
+			case "cape_glitch" -> {
+				// Torn coloured slices that jump from frame to frame.
+				int row = (int) Math.floor(y * 2), jump = (int) Math.floor(phase * 8);
+				int seed = Math.floorMod(row * 73 + jump * 31 + row * row * 7, 23);
+				double start = Math.floorMod(row * 5 + jump * 3, 7);
+				boolean slice = seed < 9 && ly > 3 && ly < 13 && lx > start && lx < start + 2 + seed % 4;
+				if (!slice) return 0xFF0A0A10;
+				return seed % 3 == 0 ? c : seed % 3 == 1 ? 0xFF36F2D0 : 0xFFF4F4FF;
+			}
+			case "cape_void" -> {
+				int hash = Math.floorMod((int) (x * 2) * 374761 + (int) (y * 2) * 668265 + (int) (x * 2) * (int) (y * 2) * 97, 101);
+				if (hash < 4) return c;
+				if (hash < 7) return 0xFF4FBFA8;
+				if (hash == 7) return 0xFFE9E2FF;
+				return Ui.mix(0xFF05040A, 0xFF120B20, (float) (0.5 + 0.5 * Math.sin(x * 1.1 + y * 0.7)));
+			}
+			case "cape_burgundy" -> {
+				// The ragged red saltire on white.
+				for (int side = -1; side <= 1; side += 2) {
+					double ax = lx - 5, ay = ly - 8;
+					double along = (ax * 10 * side + ay * 16) / 18.87, off = (ax * 16 - ay * 10 * side) / 18.87;
+					double knot = Math.floorMod((int) Math.floor(along / 1.4), 2) == 0 ? 1.25 : 0.75;
+					if (Math.abs(off) < knot) return c;
+				}
+				return 0xFFF4F1E8;
+			}
+			case "cape_spain" -> {
+				return lx < 2.5 || lx >= 7.5 ? c : 0xFFF5C518;
+			}
 			default -> {
 				// Digital rain.
 				int column = (int) Math.floor(lx + 40);

@@ -61,17 +61,15 @@ public abstract class SaturnScreen extends Screen {
 		g.pose().pushMatrix();
 		g.pose().translate(originX, originY);
 		g.pose().scale(fit, fit);
-		Ui.round(g, -1, -1, W + 2, H + 2, 15, 0xA09D7BFF);
-		Ui.round(g, 0, 0, W, H, 14, 0xF4100B26);
-		Ui.orbits(g, W, H, W * 0.88f, H * 0.1f, 120);
-		long now = System.currentTimeMillis();
-		for (int i = 0; i < 28; i++) {
-			int twinkle = 50 + (int) (110 * (0.5 + 0.5 * Math.sin(now / 700.0 + i * 1.7)));
-			Ui.dot(g, 8 + i * 131 % (W - 16), 6 + i * 71 % (H - 12), i % 7 == 0 ? 1 : 0.5f, Ui.alpha(0xFFFFFF, twinkle));
-		}
-		Ui.round(g, W * 0.3f, -1, W * 0.4f, 1.5f, 0.75f, 0xFFF2CE7E);
+		frame(g);
 		draw(g, (int) localX(mouseX), (int) localY(mouseY));
 		g.pose().popMatrix();
+	}
+
+	/** The panel behind everything. */
+	void frame(GuiGraphics g) {
+		Ui.round(g, -1, -1, W + 2, H + 2, 13, 0x38FFFFFF);
+		Ui.round(g, 0, 0, W, H, 12, 0xEC0E0F13);
 	}
 
 	double localX(double screenX) {
@@ -124,7 +122,7 @@ public abstract class SaturnScreen extends Screen {
 	void button(GuiGraphics g, String label, int x, int y, int w, int color, int mouseX, int mouseY, Runnable action) {
 		String id = label.equals("<") || label.equals(">") ? label + y : label;
 		float hover = Ui.toward(getClass().getSimpleName() + id + x, inside(mouseX, mouseY, x, y, w, 16) ? 1 : 0);
-		Ui.round(g, x, y, w, 16, 7, Ui.mix(color, 0xFF5A52A0, hover * 0.45f));
+		Ui.round(g, x, y, w, 16, 7, Ui.mix(color, 0xFF6A6B74, hover * 0.45f));
 		Ui.center(g, label, x + w / 2, y + 4, WHITE);
 		zone(id, x, y, w, 16, action);
 	}

@@ -52,6 +52,13 @@ public final class Wardrobe {
 		cape("cape_lava", "Magma", "Molten cracks that flow.", EPIC, 0xFFF2561D, true);
 		cape("cape_aurora", "Northern Lights", "Ribbons of light in motion.", EPIC, 0xFF3CE8A0, true);
 		cape("cape_rain", "Code Rain", "Falling green symbols.", EPIC, 0xFF35E06B, true);
+		cape("cape_hole_white", "Black Hole White", "A white-hot disc round a dark centre.", EPIC, 0xFFECEAF5, false);
+		cape("cape_hole_ember", "Black Hole Ember", "The same pull, burning orange.", EPIC, 0xFFFF5A24, false);
+		cape("cape_frame", "Crimson Frame", "A red border and diamond on black.", RARE, 0xFFE0242F, false);
+		cape("cape_glitch", "Glitch", "Torn slices of colour that jump about.", EPIC, 0xFFFF4FD0, true);
+		cape("cape_void", "Void Stars", "Specks of light in the dark.", RARE, 0xFF9C6BE0, false);
+		cape("cape_burgundy", "Cross of Burgundy", "A ragged red cross on white.", COMMON, 0xFFC4202C, false);
+		cape("cape_spain", "Spain", "Red and gold stripes.", COMMON, 0xFFC60B1E, false);
 
 		add("fx_hearts", "Hearts", "Hearts drifting up around you.", PARTICLES, RARE, 0xFFFF5C8A, ROOT, Shapes::hearts);
 		add("fx_stars", "Stardust", "Little five-pointed stars.", PARTICLES, RARE, 0xFFF2CE7E, ROOT, Shapes::stars);
