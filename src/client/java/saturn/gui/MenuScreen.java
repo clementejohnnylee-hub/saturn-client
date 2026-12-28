@@ -188,8 +188,8 @@ public final class MenuScreen extends SaturnScreen {
 			case "armor", "lowshield", "totems" -> Icons.Icon.SHIELD;
 			case "day", "worldtime", "session" -> Icons.Icon.CALENDAR;
 			case "keystrokes", "cps", "wtaps" -> Icons.Icon.KEYS;
-			case "potions", "sparks", "trail", "hitcolor", "lowfire", "lowhealth" -> Icons.Icon.SPARK;
-			case "sprint", "sneak", "sprintstatus", "speed", "swingspeed", "noswap" -> Icons.Icon.WIND;
+			case "potions", "deathanim", "sparks", "trail", "hitcolor", "lowfire", "lowhealth" -> Icons.Icon.SPARK;
+			case "motionblur", "sprint", "sneak", "sprintstatus", "speed", "swingspeed", "noswap" -> Icons.Icon.WIND;
 			case "fps", "fpsgraph", "pinggraph", "memorygraph" -> Icons.Icon.CHART;
 			case "tabping", "server", "held", "items", "tooltips", "inventory", "arrows" -> Icons.Icon.TAG;
 			case "memory", "tps", "entities", "reach" -> Icons.Icon.PULSE;
@@ -317,7 +317,7 @@ public final class MenuScreen extends SaturnScreen {
 		String update = Updates.newer();
 		Ui.text(g, update == null ? "Changes in this version:" : "Version " + update + " is available!", LEFT + 6, y, update == null ? GREY : Ui.accent(), false);
 		y += 12;
-		for (String line : new String[] {"New black and white menu with a side bar", "Mod cards with icons and switches", "New capes, including flags"}) {
+		for (String line : new String[] {"Motion blur with three strengths", "Four death animation styles", "Turn them on in the Visual list"}) {
 			Ui.text(g, "- " + line, LEFT + 6, y, WHITE, false);
 			y += 11;
 		}

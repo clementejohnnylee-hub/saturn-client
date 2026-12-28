@@ -89,6 +89,40 @@ public class SaturnGameTest implements FabricClientGameTest {
 			world.getServer().runCommand("kill @e[type=pig]");
 			world.getServer().runCommand("clear @a");
 			context.waitTicks(30);
+			// Each death style, caught halfway, then the blur while turning.
+			context.runOnClient(mc -> {
+				Modules.DEATH_ANIMATION.enabled = true;
+				mc.player.setXRot(20);
+			});
+			for (int style = 0; style < 4; style++) {
+				int chosen = style;
+				context.runOnClient(mc -> Modules.DEATH_ANIMATION.get("style").set(chosen));
+				world.getServer().runCommand("execute at @p run summon pig ~ ~ ~3 {NoAI:1b}");
+				context.waitTicks(20);
+				world.getServer().runCommand("kill @e[type=pig]");
+				context.waitTicks(9);
+				context.takeScreenshot("death-" + style);
+				context.waitTicks(30);
+			}
+			context.runOnClient(mc -> {
+				Modules.DEATH_ANIMATION.enabled = false;
+				Modules.MOTION_BLUR.enabled = true;
+				Modules.MOTION_BLUR.get("strength").set(2);
+			});
+			context.waitTicks(10);
+			for (int step = 0; step < 6; step++) {
+				context.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 12));
+				context.waitTicks(1);
+			}
+			context.takeScreenshot("motion-blur");
+			boolean loaded = context.computeOnClient(mc -> saturn.MotionBlur.chain() != null);
+			if (!loaded) throw new AssertionError("Failed: the motion blur effect loads");
+			System.out.println("SATURN CHECK PASSED: the motion blur effect loads");
+			context.runOnClient(mc -> {
+				Modules.MOTION_BLUR.reset();
+				Modules.DEATH_ANIMATION.reset();
+				mc.player.setYRot(0);
+			});
 			context.runOnClient(mc -> {
 				Config.lightHud = true;
 				Modules.ALL.forEach(m -> m.enabled = m == Modules.HOTBAR || m == Modules.FPS || m == Modules.COORDS);
