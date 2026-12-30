@@ -123,6 +123,22 @@ public class SaturnGameTest implements FabricClientGameTest {
 				Modules.DEATH_ANIMATION.reset();
 				mc.player.setYRot(0);
 			});
+			// Your own death: the camera steps back, the death screen waits, then respawning puts it all back.
+			context.runOnClient(mc -> Modules.DEATH_ANIMATION.enabled = true);
+			world.getServer().runCommand("kill @a");
+			context.waitTicks(10);
+			context.takeScreenshot("own-death");
+			if (!context.computeOnClient(mc -> mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK)) throw new AssertionError("Failed: dying turns the camera to you");
+			context.waitTicks(60);
+			context.takeScreenshot("own-death-screen");
+			context.runOnClient(mc -> mc.player.respawn());
+			context.waitTicks(80);
+			if (!context.computeOnClient(mc -> mc.options.getCameraType() == CameraType.FIRST_PERSON)) throw new AssertionError("Failed: respawning puts the camera back");
+			System.out.println("SATURN CHECK PASSED: your own death is shown, then the camera returns");
+			context.runOnClient(mc -> {
+				Modules.DEATH_ANIMATION.reset();
+				mc.setScreen(null);
+			});
 			context.runOnClient(mc -> {
 				Config.lightHud = true;
 				Modules.ALL.forEach(m -> m.enabled = m == Modules.HOTBAR || m == Modules.FPS || m == Modules.COORDS);

@@ -209,8 +209,9 @@ public final class Modules {
 
 	public static final Module MOTION_BLUR = plain("motionblur", "Motion Blur", "A soft trail when you look around", VISUAL, false)
 			.with(Setting.choice("strength", "Strength", 1, "Low", "Medium", "High"));
-	public static final Module DEATH_ANIMATION = plain("deathanim", "Death Animations", "New ways for mobs and players to die", VISUAL, false)
-			.with(Setting.choice("style", "Style", 0, "Ascend", "Vortex", "Sink", "Backflip"), Setting.toggle("particles", "Soul burst", true));
+	public static final Module DEATH_ANIMATION = plain("deathanim", "Death Animations", "Your death and others, with new styles", VISUAL, false)
+			.with(Setting.choice("style", "Style", 0, "Ascend", "Vortex", "Sink", "Backflip"), Setting.toggle("particles", "Soul burst", true),
+					Setting.toggle("own", "Watch your own death", true));
 
 	private static String words(String id) {
 		StringBuilder out = new StringBuilder();

@@ -48,7 +48,9 @@ public final class DeathEffects {
 	public static void tick(Minecraft mc) {
 		if (mc.level == null || !Modules.DEATH_ANIMATION.enabled || !Modules.DEATH_ANIMATION.get("particles").on()) return;
 		for (Entity entity : mc.level.entitiesForRendering()) {
-			if (!(entity instanceof LivingEntity living) || living.deathTime != 1 || living == mc.player) continue;
+			if (!(entity instanceof LivingEntity living) || living.deathTime != 1) continue;
+			// Your own burst only makes sense when the camera is watching you.
+			if (living == mc.player && !Modules.DEATH_ANIMATION.get("own").on()) continue;
 			for (int i = 0; i < 16; i++) {
 				mc.level.addParticle(i % 2 == 0 ? ParticleTypes.SOUL : ParticleTypes.END_ROD,
 						living.getRandomX(0.8), living.getRandomY(), living.getRandomZ(0.8), 0, 0.05 + i * 0.004, 0);

@@ -317,7 +317,7 @@ public final class MenuScreen extends SaturnScreen {
 		String update = Updates.newer();
 		Ui.text(g, update == null ? "Changes in this version:" : "Version " + update + " is available!", LEFT + 6, y, update == null ? GREY : Ui.accent(), false);
 		y += 12;
-		for (String line : new String[] {"Motion blur with three strengths", "Four death animation styles", "Turn them on in the Visual list"}) {
+		for (String line : new String[] {"Watch your own death animation", "Motion blur with three strengths", "Four death animation styles"}) {
 			Ui.text(g, "- " + line, LEFT + 6, y, WHITE, false);
 			y += 11;
 		}

@@ -1,5 +1,7 @@
 package saturn;
 
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.gui.screens.DeathScreen;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -126,7 +128,7 @@ public class SaturnClient implements ClientModInitializer {
 
 		DebugScreenEntry entry = (lines, level, clientChunk, serverChunk) -> {
 			long on = Modules.ALL.stream().filter(m -> m.enabled).count();
-			lines.addLine("Saturn Client 2.17: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
+			lines.addLine("Saturn Client 2.18: " + on + "/" + Modules.ALL.size() + " mods on, " + Stats.cps(0) + "|" + Stats.cps(1) + " CPS");
 		};
 		Identifier info = Identifier.fromNamespaceAndPath("saturn", "info");
 		DebugScreenEntries.register(info, entry);
@@ -138,6 +140,10 @@ public class SaturnClient implements ClientModInitializer {
 			Config.save();
 		});
 
+		// The hidden buttons must not be tapped by accident while you watch.
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (screen instanceof DeathScreen) ScreenMouseEvents.allowMouseClick(screen).register((s, click) -> !DeathCam.watching());
+		});
 		ClientTickEvents.END_CLIENT_TICK.register(SaturnClient::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Badge.forget());
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Config.save());
@@ -168,6 +174,7 @@ public class SaturnClient implements ClientModInitializer {
 		}
 		Stats.tick(mc);
 		DeathEffects.tick(mc);
+		DeathCam.tick(mc);
 		HitColor.update(mc);
 		// The game's own fog switch: it returns the new state after flipping.
 		boolean fog = !Modules.NO_FOG.enabled;
