@@ -123,6 +123,19 @@ public class SaturnGameTest implements FabricClientGameTest {
 				Modules.DEATH_ANIMATION.reset();
 				mc.player.setYRot(0);
 			});
+			// Other players: a mannequin is drawn by the same renderer they are.
+			context.runOnClient(mc -> {
+				Modules.DEATH_ANIMATION.enabled = true;
+				Modules.DEATH_ANIMATION.get("style").set(3);
+				mc.player.setXRot(10);
+			});
+			world.getServer().runCommand("execute at @p run summon mannequin ~ ~ ~3");
+			context.waitTicks(30);
+			world.getServer().runCommand("kill @e[type=mannequin]");
+			context.waitTicks(8);
+			context.takeScreenshot("player-death");
+			context.waitTicks(30);
+			context.runOnClient(mc -> Modules.DEATH_ANIMATION.reset());
 			// Your own death: the camera steps back, the death screen waits, then respawning puts it all back.
 			context.runOnClient(mc -> Modules.DEATH_ANIMATION.enabled = true);
 			world.getServer().runCommand("kill @a");
