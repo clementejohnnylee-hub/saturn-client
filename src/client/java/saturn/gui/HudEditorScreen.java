@@ -20,18 +20,27 @@ public final class HudEditorScreen extends Screen {
 	private Module selected;
 	private boolean moving, resizing;
 	private double grabX, grabY;
+	/** Lines shown while a module is lined up with another, or -1 for none. */
+	private int guideX = -1, guideY = -1;
+	private static final String[] ACTIONS = {"Smaller", "Bigger", "Options", "Reset", "Disable"};
 
 	public HudEditorScreen(Screen parent) {
 		super(Component.literal("Edit HUD"));
 		this.parent = parent;
 	}
 
-	private int barX() {
-		return width / 2 - 110;
+	private int barY() {
+		return height / 2 - 18;
 	}
 
-	private int barY() {
-		return height / 2 - 8;
+	private boolean over(double x, double y, int left, int top, int w) {
+		return x >= left && x < left + w && y >= top && y < top + 16;
+	}
+
+	private void button(GuiGraphics g, String label, int x, int y, int w, int color, int mouseX, int mouseY) {
+		Ui.round(g, x, y, w, 16, 4, Ui.mix(color, 0xFFFFFFFF, over(mouseX, mouseY, x, y, w) ? 0.15f : 0));
+		Ui.ring(g, x, y, w, 16, 4, 0x40FFFFFF);
+		Ui.center(g, label, x + w / 2, y + 4, 0xFFFFFFFF);
 	}
 
 	@Override
@@ -43,18 +52,38 @@ public final class HudEditorScreen extends Screen {
 			if (b == null) continue;
 			boxes.put(m, b);
 			float lit = Ui.toward("edit-" + m.id, m == selected ? 1 : 0);
-			Ui.ring(g, b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4, 4, Ui.mix(0x70FFFFFF, Ui.accent(), lit));
-			if (m == selected) Ui.dot(g, b[0] + b[2] + 1, b[1] + b[3] + 1, 4, Ui.accent());
+			Ui.ring(g, b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4, 2, Ui.mix(0x80FFFFFF, Ui.accent(), lit));
+			if (m == selected) Ui.round(g, b[0] + b[2] - 2, b[1] + b[3] - 2, 7, 7, 1, Ui.accent());
 		}
 		if (moving) {
 			g.fill(width / 2, 0, width / 2 + 1, height, 0x30FFFFFF);
 			g.fill(0, height / 2, width, height / 2 + 1, 0x30FFFFFF);
+			if (guideX >= 0) g.fill(guideX, 0, guideX + 1, height, Ui.accent());
+			if (guideY >= 0) g.fill(0, guideY, width, guideY + 1, Ui.accent());
+			return;
 		}
 		Ui.center(g, selected == null ? "Drag to move. Tap a mod to select it." : selected.name, width / 2, barY() - 12, 0xFFFFFFFF);
-		String[] labels = {"Done", "Smaller", "Bigger", "Disable"};
-		for (int i = 0; i < labels.length; i++) {
-			Ui.round(g, barX() + i * 56, barY(), 52, 16, 8, 0xF01B1834);
-			Ui.center(g, labels[i], barX() + i * 56 + 26, barY() + 4, i > 0 && selected == null ? 0xFF666677 : 0xFFFFFFFF);
+		button(g, "Mods", width / 2 - 62, barY(), 60, 0xF01D1E23, mouseX, mouseY);
+		button(g, "Done", width / 2 + 2, barY(), 60, Ui.mix(Ui.accent(), 0xFF000000, 0.3f), mouseX, mouseY);
+		if (selected == null) return;
+		for (int i = 0; i < ACTIONS.length; i++) {
+			button(g, ACTIONS[i], width / 2 - 123 + i * 50, barY() + 20, 46, ACTIONS[i].equals("Disable") ? 0xF0A82D4B : 0xF01D1E23, mouseX, mouseY);
+		}
+	}
+
+	private void act(String action) {
+		switch (action) {
+			case "Smaller" -> resize(selected.scale - 0.1);
+			case "Bigger" -> resize(selected.scale + 0.1);
+			case "Options" -> minecraft.setScreen(new SettingsScreen(this, selected));
+			case "Reset" -> {
+				selected.reset();
+				selected.enabled = true;
+			}
+			default -> {
+				selected.enabled = false;
+				selected = null;
+			}
 		}
 	}
 
@@ -68,18 +97,21 @@ public final class HudEditorScreen extends Screen {
 			resizing = true;
 			return true;
 		}
-		if (y >= barY() && y < barY() + 16 && x >= barX() && x < barX() + 224) {
-			int i = (int) (x - barX()) / 56;
-			if (i == 0) onClose();
-			else if (selected != null) {
-				if (i == 1) resize(selected.scale - 0.1);
-				if (i == 2) resize(selected.scale + 0.1);
-				if (i == 3) {
-					selected.enabled = false;
-					selected = null;
-				}
-			}
+		if (over(x, y, width / 2 + 2, barY(), 60)) {
+			onClose();
 			return true;
+		}
+		if (over(x, y, width / 2 - 62, barY(), 60)) {
+			Config.save();
+			minecraft.setScreen(new MenuScreen(null));
+			return true;
+		}
+		if (selected != null) {
+			for (int i = 0; i < ACTIONS.length; i++) {
+				if (!over(x, y, width / 2 - 123 + i * 50, barY() + 20, 46)) continue;
+				act(ACTIONS[i]);
+				return true;
+			}
 		}
 		Module hit = null;
 		for (var e : boxes.entrySet()) {
@@ -107,8 +139,26 @@ public final class HudEditorScreen extends Screen {
 			double base = b[2] / selected.scale;
 			resize((event.x() - b[0]) / base);
 		} else if (moving) {
-			selected.x = place(event.x() - grabX - Hud.MARGIN, width - b[2] - Hud.MARGIN * 2);
-			selected.y = place(event.y() - grabY - Hud.MARGIN, height - b[3] - Hud.MARGIN * 2);
+			int freeX = width - b[2] - Hud.MARGIN * 2, freeY = height - b[3] - Hud.MARGIN * 2;
+			double left = event.x() - grabX, top = event.y() - grabY;
+			guideX = guideY = -1;
+			// Lines up with the edges of the other modules when close to them.
+			for (var e : boxes.entrySet()) {
+				if (e.getKey() == selected) continue;
+				int[] o = e.getValue();
+				if (guideX < 0 && Math.abs(left - o[0]) < 4) left = guideX = o[0];
+				if (guideX < 0 && Math.abs(left + b[2] - o[0] - o[2]) < 4) {
+					guideX = o[0] + o[2];
+					left = guideX - b[2];
+				}
+				if (guideY < 0 && Math.abs(top - o[1]) < 4) top = guideY = o[1];
+				if (guideY < 0 && Math.abs(top + b[3] - o[1] - o[3]) < 4) {
+					guideY = o[1] + o[3];
+					top = guideY - b[3];
+				}
+			}
+			selected.x = place(left - Hud.MARGIN, freeX);
+			selected.y = place(top - Hud.MARGIN, freeY);
 		}
 		return true;
 	}
@@ -127,6 +177,7 @@ public final class HudEditorScreen extends Screen {
 	public boolean mouseReleased(MouseButtonEvent event) {
 		moving = false;
 		resizing = false;
+		guideX = guideY = -1;
 		return true;
 	}
 

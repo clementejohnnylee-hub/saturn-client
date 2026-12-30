@@ -66,6 +66,33 @@ public final class Ui {
 		return text + "..";
 	}
 
+	/** Text drawn at another size, with a little extra room between letters, centred on cx. */
+	public static void caps(GuiGraphics g, String text, float cx, float y, float size, int color) {
+		float total = -0.8f;
+		for (int i = 0; i < text.length(); i++) total += width(text.substring(i, i + 1)) + 0.8f;
+		g.pose().pushMatrix();
+		g.pose().translate(cx - total * size / 2, y);
+		g.pose().scale(size, size);
+		float x = 0;
+		for (int i = 0; i < text.length(); i++) {
+			String letter = text.substring(i, i + 1);
+			g.pose().pushMatrix();
+			g.pose().translate(x, 0);
+			text(g, letter, 0, 0, color, false);
+			g.pose().popMatrix();
+			x += width(letter) + 0.8f;
+		}
+		g.pose().popMatrix();
+	}
+
+	/** A switch that says ON in green on the right, or OFF in red on the left. */
+	public static void onOff(GuiGraphics g, int x, int y, float position) {
+		round(g, x, y, 30, 12, 3, 0xFF2B2C31);
+		float knob = x + 1 + 12 * position;
+		round(g, knob, y + 1, 16, 10, 2, mix(0xFFB0314F, 0xFF2E9E62, position));
+		caps(g, position > 0.5f ? "ON" : "OFF", knob + 8, y + 3, 0.65f, WHITE);
+	}
+
 	// ---- shapes ----
 
 	private static final Map<String, Identifier> IMAGES = new HashMap<>();

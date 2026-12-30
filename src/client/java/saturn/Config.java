@@ -19,6 +19,8 @@ public final class Config {
 	public static boolean badge = true;
 	public static boolean lightHud;
 	public static String lastServer = "";
+	/** The profile in use; 0 is the default one. */
+	public static int profile;
 
 	public static void load() {
 		if (!Files.exists(FILE)) {
@@ -32,6 +34,7 @@ public final class Config {
 			if (root.has("smoothFont")) Ui.smoothFont = root.get("smoothFont").getAsBoolean();
 			if (root.has("lightHud")) lightHud = root.get("lightHud").getAsBoolean();
 			if (root.has("lastServer")) lastServer = root.get("lastServer").getAsString();
+			if (root.has("profile")) profile = root.get("profile").getAsInt();
 			if (root.has("badge")) badge = root.get("badge").getAsBoolean();
 			if (root.has("customTitle")) customTitle = root.get("customTitle").getAsBoolean();
 			Wardrobe.clear();
@@ -83,6 +86,7 @@ public final class Config {
 		root.addProperty("smoothFont", Ui.smoothFont);
 		root.addProperty("customTitle", customTitle);
 		root.addProperty("badge", badge);
+		root.addProperty("profile", profile);
 		root.addProperty("lightHud", lightHud);
 		root.addProperty("lastServer", lastServer);
 		JsonObject outfit = new JsonObject();

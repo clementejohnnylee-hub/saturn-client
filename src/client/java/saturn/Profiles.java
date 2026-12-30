@@ -13,20 +13,54 @@ public final class Profiles {
 		return FabricLoader.getInstance().getConfigDir().resolve(name);
 	}
 
+	/** Profiles after the default one. */
+	public static final int SLOTS = 5;
+
 	public static boolean exists(int slot) {
-		return Files.exists(file("saturn-profile-" + slot + ".json"));
+		return slot == 0 || slot == Config.profile || Files.exists(file("saturn-profile-" + slot + ".json"));
 	}
 
-	public static boolean save(int slot) {
+	public static String name(int slot) {
+		return slot == 0 ? "Default" : "Profile " + slot;
+	}
+
+	/** Keeps the settings in use under the current profile. */
+	private static boolean store() {
 		Config.save();
-		return copy(file("saturn.json"), file("saturn-profile-" + slot + ".json"));
+		return copy(file("saturn.json"), file("saturn-profile-" + Config.profile + ".json"));
 	}
 
-	public static boolean load(int slot) {
-		if (!exists(slot) || !copy(file("saturn-profile-" + slot + ".json"), file("saturn.json"))) return false;
-		Config.load();
+	/** Saves the profile in use, then brings in the chosen one. */
+	public static void switchTo(int slot) {
+		if (slot == Config.profile || !exists(slot) || !store()) return;
+		Path saved = file("saturn-profile-" + slot + ".json");
+		if (Files.exists(saved)) {
+			if (!copy(saved, file("saturn.json"))) return;
+			Config.load();
+		}
+		Config.profile = slot;
+		Config.save();
 		Modules.ALL.forEach(SaturnClient::apply);
-		return true;
+	}
+
+	/** Makes a copy of the current settings as a new profile and switches to it. */
+	public static void create() {
+		for (int slot = 1; slot <= SLOTS; slot++) {
+			if (exists(slot)) continue;
+			if (!store()) return;
+			Config.profile = slot;
+			store();
+			return;
+		}
+	}
+
+	public static void delete(int slot) {
+		if (slot == 0 || slot == Config.profile) return;
+		try {
+			Files.deleteIfExists(file("saturn-profile-" + slot + ".json"));
+		} catch (Exception e) {
+			System.err.println("Saturn Client could not delete a profile: " + e);
+		}
 	}
 
 	private static boolean copy(Path from, Path to) {
