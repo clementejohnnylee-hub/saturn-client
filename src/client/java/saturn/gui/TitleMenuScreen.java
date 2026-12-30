@@ -4,17 +4,20 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.options.SkinCustomizationScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import saturn.Ui;
 
+/** A quiet main menu: the logo and two buttons over a blurred world, with small shortcuts round the edges. */
 public final class TitleMenuScreen extends Screen {
-	private static final String[] ITEMS = {"Singleplayer", "Multiplayer", "Quit"};
-	private static final Icons.Icon[] ITEM_ICONS = {Icons.Icon.PERSON, Icons.Icon.PEOPLE, Icons.Icon.DOOR};
-	private static final Icons.Icon[] SMALL = {Icons.Icon.GEAR, Icons.Icon.SHIRT, Icons.Icon.GRID};
-	private static final String[] SMALL_NAMES = {"Options", "Wardrobe", "Saturn Mods"};
+	private static final String[] ITEMS = {"SINGLEPLAYER", "MULTIPLAYER"};
+	private static final Icons.Icon[] DOCK = {Icons.Icon.SHIRT, Icons.Icon.GEAR, Icons.Icon.GLOBE, Icons.Icon.PLANET};
+	private static final String[] DOCK_NAMES = {"Wardrobe", "Options", "Language", "Saturn Mods"};
+	private static final int SQUARE = 18;
 
 	public TitleMenuScreen() {
 		super(Component.literal("Saturn Client"));
@@ -25,84 +28,97 @@ public final class TitleMenuScreen extends Screen {
 	}
 
 	private int top() {
-		return Math.max(106, (int) (height * 0.44));
+		return height / 2;
 	}
 
-	private int smallX(int i) {
-		return width / 2 - 40 + i * 29;
+	private int dockX(int i) {
+		return width / 2 - (DOCK.length * (SQUARE + 6) - 6) / 2 + i * (SQUARE + 6);
 	}
 
-	private int smallY() {
-		return height - 34;
+	private int dockY() {
+		return height - 27;
 	}
 
 	@Override
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		renderPanorama(g, partialTick);
-		g.fillGradient(0, 0, width, height, 0x60000000, 0xA0000000);
+		renderBlurredBackground(g);
+		g.fill(0, 0, width, height, 0x38000000);
 	}
 
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		super.render(g, mouseX, mouseY, partialTick);
-		float bob = (float) Math.sin(System.currentTimeMillis() / 1100.0) * 1.5f;
-		int logo = Math.max(30, Math.min(64, top() - 42));
-		Icons.draw(g, Icons.Icon.PLANET, width / 2, top() - 28 - logo / 2 + Math.round(bob), logo, 0xFFFFFFFF);
-		String name = "S A T U R N   C L I E N T";
-		Ui.text(g, name, width / 2 - Ui.width(name) / 2, top() - 20, 0xFFFFFFFF, true);
+		int logo = Math.max(28, Math.min(64, top() - 34));
+		Icons.draw(g, Icons.Icon.PLANET, width / 2, top() - 24 - logo / 2, logo, 0xFFFFFFFF);
+		Ui.caps(g, "SATURN CLIENT", width / 2f, top() - 23, 1.15f, 0xFFFFFFFF);
 
 		int w = buttonWidth();
 		for (int i = 0; i < ITEMS.length; i++) {
-			int x = width / 2 - w / 2;
-			int y = top() + i * 27;
-			float lit = Ui.toward("title" + i, mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 23 ? 1 : 0);
-			Ui.round(g, x, y, w, 23, 8, Ui.mix(0x50FFFFFF, 0xF0FFFFFF, lit));
-			Ui.round(g, x + 1, y + 1, w - 2, 21, 7, Ui.mix(0xC8101115, 0xF0303139, lit));
-			int text = Ui.width(ITEMS[i]);
-			int start = width / 2 - (text + 16) / 2;
-			Icons.draw(g, ITEM_ICONS[i], start + 5, y + 11, 10, 0xFFFFFFFF);
-			Ui.text(g, ITEMS[i], start + 16, y + 7, 0xFFFFFFFF, false);
+			int x = width / 2 - w / 2, y = top() + i * 22;
+			box(g, "title" + i, x, y, w, 17, mouseX, mouseY);
+			Ui.caps(g, ITEMS[i], width / 2f, y + 5, 0.85f, 0xFFE6E7EA);
 		}
 
-		Ui.round(g, smallX(0) - 6, smallY() - 4, 29 * SMALL.length + 6, 31, 10, 0xB0101115);
-		for (int i = 0; i < SMALL.length; i++) {
-			int x = smallX(i), y = smallY();
-			boolean hover = mouseX >= x && mouseX < x + 23 && mouseY >= y && mouseY < y + 23;
-			float lit = Ui.toward("small" + i, hover ? 1 : 0);
-			Ui.round(g, x, y - lit * 2, 23, 23, 7, Ui.mix(0x1AFFFFFF, 0xFFF2F2F5, lit));
-			Icons.draw(g, SMALL[i], x + 12, y + 11 - Math.round(lit * 2), 12, Ui.mix(0xFFFFFFFF, 0xFF15161A, lit));
-			if (hover) Ui.center(g, SMALL_NAMES[i], width / 2, y - 15, 0xFFFFFFFF);
+		for (int i = 0; i < DOCK.length; i++) {
+			int x = dockX(i), y = dockY();
+			if (box(g, "dock" + i, x, y, SQUARE, SQUARE, mouseX, mouseY)) Ui.center(g, DOCK_NAMES[i], width / 2, y - 12, 0xFFFFFFFF);
+			Icons.draw(g, DOCK[i], x + SQUARE / 2, y + SQUARE / 2, 10, 0xFFE6E7EA);
 		}
+
+		// Your skin in one corner, quit in the other.
+		box(g, "skin", 8, 8, SQUARE, SQUARE, mouseX, mouseY);
+		Icons.draw(g, Icons.Icon.PERSON, 8 + SQUARE / 2, 8 + SQUARE / 2, 10, 0xFFE6E7EA);
+		box(g, "quit", width - 8 - SQUARE, 8, SQUARE, SQUARE, mouseX, mouseY);
+		Icons.draw(g, Icons.Icon.CLOSE, width - 8 - SQUARE / 2, 8 + SQUARE / 2, 10, 0xFFE6E7EA);
 
 		String version = FabricLoader.getInstance().getModContainer("saturn").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
-		Ui.text(g, "Saturn Client 1.21.11 (v" + version + ")", 6, height - 12, 0x80FFFFFF, false);
-		if (saturn.Updates.newer() != null) Ui.text(g, "Update available: " + saturn.Updates.newer(), 6, height - 23, 0xFFF2CE7E, false);
+		Ui.text(g, "Saturn Client 1.21.11 (v" + version + ")", 6, height - 12, 0x90FFFFFF, false);
+		if (saturn.Updates.newer() != null) Ui.text(g, "Update available: " + saturn.Updates.newer(), 6, height - 23, 0xFFFFFFFF, false);
 		String note = "Not affiliated with Mojang or Microsoft.";
 		// Kept off narrow screens, where it would run into the buttons.
-		if (width / 2 + 50 < width - 6 - Ui.width(note)) Ui.text(g, note, width - 6 - Ui.width(note), height - 12, 0x80FFFFFF, false);
+		if (dockX(DOCK.length) < width - 6 - Ui.width(note)) Ui.text(g, note, width - 6 - Ui.width(note), height - 12, 0x90FFFFFF, false);
+	}
+
+	/** A see-through button that brightens under the pointer. Returns whether it is under it. */
+	private boolean box(GuiGraphics g, String key, int x, int y, int w, int h, int mouseX, int mouseY) {
+		boolean hover = over(mouseX, mouseY, x, y, w, h);
+		float lit = Ui.toward(key, hover ? 1 : 0);
+		Ui.round(g, x, y, w, h, 3, Ui.mix(0x30FFFFFF, 0x66FFFFFF, lit));
+		Ui.ring(g, x, y, w, h, 3, Ui.mix(0x40FFFFFF, 0xD0FFFFFF, lit));
+		return hover;
+	}
+
+	private static boolean over(double mx, double my, int x, int y, int w, int h) {
+		return mx >= x && my >= y && mx < x + w && my < y + h;
 	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (event.button() != 0) return super.mouseClicked(event, doubleClick);
+		double mx = event.x(), my = event.y();
 		int w = buttonWidth();
 		for (int i = 0; i < ITEMS.length; i++) {
-			int y = top() + i * 27;
-			if (event.x() < width / 2 - w / 2 || event.x() >= width / 2 + w / 2 || event.y() < y || event.y() >= y + 23) continue;
+			if (!over(mx, my, width / 2 - w / 2, top() + i * 22, w, 17)) continue;
+			minecraft.setScreen(i == 0 ? new SelectWorldScreen(this) : new JoinMultiplayerScreen(this));
+			return true;
+		}
+		for (int i = 0; i < DOCK.length; i++) {
+			if (!over(mx, my, dockX(i), dockY(), SQUARE, SQUARE)) continue;
 			switch (i) {
-				case 0 -> minecraft.setScreen(new SelectWorldScreen(this));
-				case 1 -> minecraft.setScreen(new JoinMultiplayerScreen(this));
-				default -> minecraft.stop();
+				case 0 -> minecraft.setScreen(new WardrobeScreen(this));
+				case 1 -> minecraft.setScreen(new OptionsScreen(this, minecraft.options));
+				case 2 -> minecraft.setScreen(new LanguageSelectScreen(this, minecraft.options, minecraft.getLanguageManager()));
+				default -> minecraft.setScreen(new MenuScreen(this));
 			}
 			return true;
 		}
-		for (int i = 0; i < SMALL.length; i++) {
-			if (event.x() < smallX(i) || event.x() >= smallX(i) + 23 || event.y() < smallY() || event.y() >= smallY() + 23) continue;
-			switch (i) {
-				case 0 -> minecraft.setScreen(new OptionsScreen(this, minecraft.options));
-				case 1 -> minecraft.setScreen(new WardrobeScreen(this));
-				default -> minecraft.setScreen(new MenuScreen(this));
-			}
+		if (over(mx, my, 8, 8, SQUARE, SQUARE)) {
+			minecraft.setScreen(new SkinCustomizationScreen(this, minecraft.options));
+			return true;
+		}
+		if (over(mx, my, width - 8 - SQUARE, 8, SQUARE, SQUARE)) {
+			minecraft.stop();
 			return true;
 		}
 		return super.mouseClicked(event, doubleClick);

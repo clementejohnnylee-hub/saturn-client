@@ -10,7 +10,7 @@ import saturn.Ui;
 final class Icons {
 	enum Icon {
 		PERSON, PEOPLE, DOOR, GEAR, SHIRT, GRID, PLANET, MOVE, CLOSE, BOLT, FOLDER, SEARCH, SLIDERS, SHIELD, CALENDAR, KEYS, SPARK,
-		WIND, CHART, TAG, PULSE, CLOCK, CAMERA, CLOUD, ZOOM, AXES, SUN, BARS, CROSSHAIR, SWORD, EYE, HEART, CHAT
+		WIND, CHART, TAG, PULSE, CLOCK, CAMERA, CLOUD, ZOOM, AXES, SUN, BARS, CROSSHAIR, SWORD, EYE, HEART, CHAT, GLOBE
 	}
 
 	static void draw(GuiGraphics g, Icon icon, int cx, int cy, int size, int color) {
@@ -103,6 +103,8 @@ final class Icons {
 			case EYE -> path(x, y, 0.06, 0.5, 0.28, 0.28, 0.5, 0.22, 0.72, 0.28, 0.94, 0.5, 0.72, 0.72, 0.5, 0.78, 0.28, 0.72, 0.06, 0.5)
 					|| r < 0.14;
 			case HEART -> path(x, y, 0.5, 0.86, 0.12, 0.48, 0.12, 0.28, 0.28, 0.18, 0.5, 0.32, 0.72, 0.18, 0.88, 0.28, 0.88, 0.48, 0.5, 0.86);
+			case GLOBE -> circle(x, y, 0.5, 0.5, 0.4) || Math.abs(Math.hypot((x - 0.5) / 0.45, y - 0.5) - 0.4) < 0.07
+					|| path(x, y, 0.12, 0.5, 0.88, 0.5) || path(x, y, 0.5, 0.1, 0.5, 0.9);
 			case CHAT -> path(x, y, 0.1, 0.18, 0.9, 0.18, 0.9, 0.68, 0.46, 0.68, 0.26, 0.86, 0.26, 0.68, 0.1, 0.68, 0.1, 0.18);
 		};
 	}
